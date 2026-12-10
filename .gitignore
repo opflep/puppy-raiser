@@ -1,0 +1,17 @@
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+
+# Local environment & Firebase secrets
+.env
+.env.local
+.env.*.local
+.firebaserc
+firebase-debug.log
+firestore-debug.log
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/

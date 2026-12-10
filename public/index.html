@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Puppy Raiser" />
+  <meta name="theme-color" content="#0f3d56" />
+  <title>Puppy Raiser Companion — BC &amp; Alberta Guide Dogs</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d56'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='42' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='16' r='6' fill='%23f59e0b'/%3E%3Cpath d='M32 52c-10 0-16-6-16-14 0-6 4-11 9-13 2-1 5-2 7-2s5 1 7 2c5 2 9 7 9 13 0 8-6 14-16 14z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d56'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='42' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='16' r='6' fill='%23f59e0b'/%3E%3Cpath d='M32 52c-10 0-16-6-16-14 0-6 4-11 9-13 2-1 5-2 7-2s5 1 7 2c5 2 9 7 9 13 0 8-6 14-16 14z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            pacific: {
+              50: '#f0f7fa',
+              100: '#d9ecf4',
+              200: '#b6d9e8',
+              600: '#165a72',
+              700: '#0f3d56',
+              800: '#0b2e42',
+              900: '#071f2d'
+            },
+            gold: {
+              50: '#fffbeb',
+              100: '#fef3c7',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .safe-bottom { padding-bottom: max(0.5rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pacific-100 selection:text-pacific-900">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none max-w-xs w-full"></div>
+
+  <!-- Modal Overlay -->
+  <div id="modal-overlay" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4 overflow-y-auto">
+    <div id="modal-content" class="bg-white rounded-2xl shadow-2xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 my-auto max-h-[90vh] overflow-y-auto">
+      <!-- Dynamic Modal -->
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="bg-pacific-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5 text-gold-500" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="7.5" cy="7.5" r="2.1"/>
+            <circle cx="16.5" cy="7.5" r="2.1"/>
+            <circle cx="12" cy="5.2" r="2.1"/>
+            <path d="M12 20c-4.2 0-7-2.4-7-5.8 0-2.4 1.6-4.2 3.3-5.1 1.1-.6 2.2-1.1 3.7-1.1s2.6.5 3.7 1.1c1.7.9 3.3 2.7 3.3 5.1 0 3.4-2.8 5.8-7 5.8z" fill="#ffffff"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-extrabold leading-tight truncate">Puppy Raiser Companion</h1>
+          <p class="text-[11px] text-pacific-200 truncate hidden sm:block">BC &amp; Alberta Guide Dogs</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Dog Switcher + Household/Sync -->
+      <div class="flex items-center gap-2 shrink-0" id="header-controls">
+        <!-- Rendered dynamically -->
+      </div>
+    </div>
+
+    <!-- Desktop Navigation -->
+    <nav class="hidden md:block bg-pacific-800 border-t border-white/10">
+      <div class="max-w-7xl mx-auto px-6 lg:px-8 flex items-center gap-1.5 py-2" id="desktop-nav">
+        <!-- Rendered dynamically -->
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 py-5 pb-28 md:pb-12" id="app-main">
+    <div class="flex flex-col items-center justify-center py-20 text-center">
+      <div class="w-10 h-10 border-4 border-pacific-200 border-t-pacific-700 rounded-full animate-spin mb-4"></div>
+      <p class="text-sm font-semibold text-slate-600">Connecting to Cloud Sync...</p>
+    </div>
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] safe-bottom">
+    <div class="grid grid-cols-5 gap-0.5 px-1 pt-1.5 pb-1" id="mobile-nav">
+      <!-- Rendered dynamically -->
+    </div>
+  </nav>
+
+  <!-- Desktop Footer -->
+  <footer class="hidden md:block bg-white border-t border-slate-200 mt-auto">
+    <div class="max-w-7xl mx-auto px-6 lg:px-8 py-4 flex items-center justify-between text-xs text-slate-500">
+      <p class="font-medium text-slate-600">Volunteer Companion Guide — Based on BC &amp; Alberta Guide Dogs Puppy Raising Handbook.</p>
+      <p id="footer-sync-note">Cloud-synced via Firebase</p>
+    </div>
+  </footer>
+
+  <!-- Firebase + App Logic -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      onAuthStateChanged,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithEmailAndPassword,
+      createUserWithEmailAndPassword,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      onSnapshot,
+      collection
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE INITIALIZATION
+    // =========================================================================
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'puppy-raiser-companion';
+    const firebaseConfig = typeof __firebase_config !== 'undefined'
+      ? JSON.parse(__firebase_config)
+      : {
+          // Self-hosting placeholder: replace with your Firebase project config if deploying outside Canvas
+          apiKey: "YOUR_API_KEY",
+          authDomain: "YOUR_PROJECT.firebaseapp.com",
+          projectId: "YOUR_PROJECT_ID"
+        };
+
+    let app, auth, db;
+    let firebaseReady = false;
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      firebaseReady = true;
+    } catch (err) {
+      console.error("Firebase init error:", err);
+    }
+
+    // =========================================================================
+    // 2. STATIC HANDBOOK DATA
+    // =========================================================================
+    const TABS = [
+      { id: 'dashboard', label: 'Home', fullLabel: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
+      { id: 'curriculum', label: 'Timeline', fullLabel: 'Curriculum', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
+      { id: 'schedule', label: 'Schedule', fullLabel: 'Quotas & Schedule', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
+      { id: 'reference', label: 'Reference', fullLabel: 'Quick Reference', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
+      { id: 'videos', label: 'Videos', fullLabel: 'Video Library', icon: 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z' }
+    ];
+
+    const CURRICULUM_STAGES = [
+      {
+        id: 's1', title: 'Stage 1: Pre-Placement & Home Prep', badge: 'Pre-Placement',
+        summary: 'Prepare a safe, climb-proof YES Space and complete foundational pre-placement videos.',
+        items: [
+          { id: 's1-1', title: 'Puppy-proof cables, cords & low surfaces', detail: 'Secure electrical cords, remove coins/jewellery/small items, clear low coffee tables.' },
+          { id: 's1-2', title: 'Lock away meds, cleaners & toxic plants', detail: 'Check indoor/outdoor plants, block cat litter boxes and other pets\' bowls.' },
+          { id: 's1-3', title: 'Set up the "YES Space"', detail: 'Vertical bars ONLY (no horizontal rungs or mesh to climb), easy-clean waterproof floor, water bowl, near family activity.' },
+          { id: 's1-4', title: 'Bedroom floor bed & approved chews', detail: 'Washable floor bed beside your bed (never on furniture) + Kong/Nylabone/Benebone.' },
+          { id: 's1-5', title: 'Watch Pre-Placement Part 1 & 2 + Early Training', detail: 'Complete Gwinna\'s pre-placement presentations before pickup day.', videoUrl: 'https://youtu.be/wNLwI8txS_s', videoLabel: 'Pre-Placement Pt. 1' }
+        ]
+      },
+      {
+        id: 's2', title: 'Stage 2: Week 1 Foundations (7–8 Weeks)', badge: 'Week 8–9',
+        summary: 'Calm decompression, toileting every 30–90 min, marker loading, and bedside night routine.',
+        items: [
+          { id: 's2-1', title: 'Limit visitors for the first few days', detail: 'Keep the environment quiet while your puppy bonds with your household.' },
+          { id: 's2-2', title: 'Take out every 30–90 min with "Get Busy"', detail: 'Relieve on-leash 90% of the time, ring bell at door, reward immediately after.', videoUrl: 'https://youtu.be/oeaHw-Q4BWE', videoLabel: 'Get Busy' },
+          { id: 's2-3', title: 'Leash on indoors outside YES space', detail: 'Keep a light leash attached for calm guidance; sit on the floor to bond and play.' },
+          { id: 's2-4', title: 'Load Marker "Yes" (2–3 sessions × 10 reps)', detail: 'Say "Yes" then immediately deliver a treat—no behavior required yet.', videoUrl: 'https://youtube.com/shorts/LHcueUbKxWE?feature=share', videoLabel: 'Loading Marker' },
+          { id: 's2-5', title: 'Calm waiting for food & Name recognition', detail: 'Short calm pauses before lowering bowl; Name recognition in a quiet room (2–3 reps × 3–4/day).' },
+          { id: 's2-6', title: 'Gentle body, paw & mouth/gums handling', detail: 'Pair calm touch with kibble daily to build cooperative care habits.', videoUrl: 'https://youtu.be/-tGSNXnb8xU', videoLabel: 'Body Handling' },
+          { id: 's2-7', title: 'Short car rides & brief alone time', detail: 'Around the block with a stuffed Kong; 5–10 min alone in YES space (build up to max 4 hrs).', videoUrl: 'https://youtu.be/mMKJ2Nlp5OY', videoLabel: 'In the Car' },
+          { id: 's2-8', title: 'Bedside night setup & fade night outings', detail: 'Boring potty trips only; after 3–4 nights begin fading unnecessary night outings.' }
+        ]
+      },
+      {
+        id: 's3', title: 'Stage 3: Observer Early Skills (8–10 Weeks)', badge: 'Vax Wk 10',
+        summary: 'Carried outings, Magnet Training, Follow Me, Leave It, Tucked Sit, and Whistle Feeding.',
+        items: [
+          { id: 's3-1', title: 'Carried outings & safe ground exposure', detail: 'Carry into quiet malls, coffee shops, near escalators. Ground only at home, yard, or with familiar vaccinated dogs.' },
+          { id: 's3-2', title: 'Magnet Training', detail: 'Calm behavior draws your attention in; jumping or barking calmly withdraws attention.' },
+          { id: 's3-3', title: 'Follow Me ("Let\'s Go" / "This Way")', detail: 'Reward puppy for choosing to follow your movement.', videoUrl: 'https://youtu.be/f14V3ScaNSQ', videoLabel: 'Follow Me' },
+          { id: 's3-4', title: 'Leave It (closed fist → open hand)', detail: 'Always reward with a different treat from your other hand.', videoUrl: 'https://youtu.be/4X9wYq16AFw', videoLabel: 'Leave It Game' },
+          { id: 's3-5', title: 'Tucked Sit & Down', detail: 'Teach front paws to stay planted during Sit; lure calmly into Down.', videoUrl: 'https://youtu.be/D6q1vCWTZoQ', videoLabel: 'Teaching Sit' },
+          { id: 's3-6', title: 'Whistle Feeding & Recall Stage 1–2', detail: 'Pair whistle with meals/high-value rewards to build an automatic recall.', videoUrl: 'https://youtu.be/LaWjjjJ-brE', videoLabel: 'Whistle Feeding' }
+        ]
+      },
+      {
+        id: 's4', title: 'Stage 4: Building Focus & Manners (11–14 Weeks)', badge: 'Vax Wk 13',
+        summary: 'On-ground low-risk outings, Leash introduction, Touch, Look, Settle, and Polite Greetings.',
+        items: [
+          { id: 's4-1', title: 'On-ground low-risk public outings', detail: 'Doctor\'s office, banks, coffee shops, quiet malls, and new neighbourhoods.' },
+          { id: 's4-2', title: 'Leash introduction & Touch redirect', detail: 'End of leash = movement stops; redirect leash mouthing with a "Touch" hand target.', videoUrl: 'https://youtu.be/k0SAeIlyJQw', videoLabel: 'Leash Walking' },
+          { id: 's4-3', title: 'Touch (hand target) & Look', detail: 'Build reliable nose-to-hand target and eye contact.', videoUrl: 'https://youtube.com/shorts/hqcgj9_RXUU?feature=share', videoLabel: 'Touch' },
+          { id: 's4-4', title: 'Settle practice', detail: 'Step gently on leash; calmly reward minding own business (between paws, not eye contact).', videoUrl: 'https://youtu.be/fEJBQ4GCh8M', videoLabel: 'Settle' },
+          { id: 's4-5', title: 'Polite Greetings ("Check It Out")', detail: 'Wait for a calm sit before releasing with "Check It Out".', videoUrl: 'https://youtu.be/jamdZpkluDE', videoLabel: 'Check It Out' },
+          { id: 's4-6', title: 'Surface variety & Stage 2 "Get Busy"', detail: 'Practice grass, concrete, gravel, and turf; cue "Get Busy" right before relief.' }
+        ]
+      },
+      {
+        id: 's5', title: 'Stage 5: Distractions & Full Vaccination (15–17 Weeks)', badge: 'Full Vax Wk 17',
+        summary: 'Escalators/elevators, Loose Leash Walking, Door behavior, Collar Hold, and Vaccination #3.',
+        items: [
+          { id: 's5-1', title: 'Escalators, elevators, stairs & quick grocery trips', detail: 'Short, positive exposures in light traffic and busy indoor venues.', videoUrl: 'https://youtu.be/QLRDqeNolKU', videoLabel: 'Escalator Platform' },
+          { id: 's5-2', title: 'Loose Leash Walking (left pants seam)', detail: 'Reward on left pants seam with variable timing to prevent yo-yoing.', videoUrl: 'https://youtu.be/A4pnl2JMH80', videoLabel: 'LLW Goals' },
+          { id: 's5-3', title: 'Door behavior (sit & wait for "Let\'s Go")', detail: 'Calm sit at every threshold before moving through.', videoUrl: 'https://youtu.be/xUigbXKdCBw', videoLabel: 'Sit at Door' },
+          { id: 's5-4', title: 'Collar hold + "Free" release cue', detail: '8/10 recalls = reward only + "Free" release (no end of fun).', videoUrl: 'https://youtu.be/rDmXNZM5-JU', videoLabel: 'Restrained Recall' },
+          { id: 's5-5', title: 'Complete 17-week Vaccination #3 & Stage 3 Get Busy', detail: 'Unlocks public transit and safe off-leash areas; solid on-cue relieving.' }
+        ]
+      },
+      {
+        id: 's6', title: 'Stage 6: Transition to Participant (4–6 Months)', badge: 'Transition',
+        summary: 'Public transit, 5+ outings/week, safe off-lead exercise, meal transition, and car loading.',
+        items: [
+          { id: 's6-1', title: 'Public transport (bus, SkyTrain/train, ferry)', detail: 'Tuck cleanly under seat ("Under") or hold "Close" between legs.', videoUrl: 'https://youtu.be/quFBUUBGIQw', videoLabel: 'Under' },
+          { id: 's6-2', title: '5+ public outings/week & safe off-lead exercise', detail: 'Safe fenced/trail areas after ~90% home recall. Avoid busy dog parks, pools, revolving doors, zoos.' },
+          { id: 's6-3', title: 'Meal transition (~5 months)', detail: 'Transition smoothly from 3 meals/day to 2 meals/day.' },
+          { id: 's6-4', title: 'Complete 10 Foundation Classes → Bi-weekly', detail: 'Finish 3 online + 7 in-person foundation classes, then move to bi-weekly obedience.' },
+          { id: 's6-5', title: 'Controlled car loading ("In" / "Let\'s Go")', detail: 'Wait at door before loading into passenger footwell or back seat.', videoUrl: 'https://youtu.be/S1PXEf9nPZ0', videoLabel: 'Load & Unload' }
+        ]
+      },
+      {
+        id: 's7', title: 'Stage 7: Adolescence & Obstacle Work (6–12 Months)', badge: 'Participant',
+        summary: 'Obstacle Work (Curbs, Stairs, Doors), adolescence protocols, and 45-min work walks.',
+        items: [
+          { id: 's7-1', title: 'Obstacle Work: Down-Curbs ONLY (7–8 mo+)', detail: 'Front paws on edge of down-curbs, wait for "Let\'s Go". Do NOT stop at up-curbs.', videoUrl: 'https://youtu.be/-1rfO8OnvUk', videoLabel: 'Sit at Curb' },
+          { id: 's7-2', title: 'Obstacle Work: Stairs & Right-Hand Doors (7–8 mo+)', detail: 'Pause at top going down; front paws on first step going up. Target right-hand-opening doors (back-block left-hand doors).', videoUrl: 'https://youtu.be/sukPDcNhIeM', videoLabel: 'Stairs Up' },
+          { id: 's7-3', title: 'Navigate adolescence & heat/scent protocols', detail: 'Lower distractions & boost rewards during regressions. Female heat (~21d on-leash only); Male mounting/scent ("go sniff" + snuffle mats).' },
+          { id: 's7-4', title: '45-min work walks & full home alone (max 4 hrs)', detail: 'Build to 45-min work walks without relieving and long-duration settle in distracting venues.' }
+        ]
+      },
+      {
+        id: 's8', title: 'Stage 8: Advanced Training Prep (12–18+ Months)', badge: 'Advanced Prep',
+        summary: 'Proofing across the Three D\'s, near-100% recall, Public Access readiness, and Intake.',
+        items: [
+          { id: 's8-1', title: 'Proof all skills across the Three D\'s', detail: 'Increase Duration, Distance, Distraction ONE at a time + refine Precision, Latency, Speed.' },
+          { id: 's8-2', title: 'Near-100% Recall & Public Access Test readiness', detail: 'Clear jacket-on = work vs jacket-off = off-duty distinction.', videoUrl: 'https://youtu.be/N1vxwwK_vDE', videoLabel: 'PAT Presentation' },
+          { id: 's8-3', title: 'Trainer handoff & Advanced Training Intake', detail: 'Transition to 4–6 mo Advanced Training, Breeding Stock, or Career Change.' }
+        ]
+      }
+    ];
+
+    const OFFICIAL_CUES = [
+      { cue: 'Yes', desc: 'Event marker ("you got it right, treat is coming!"). Never mark without rewarding.' },
+      { cue: 'Good', desc: 'Duration / keep-going marker for calm praise without ending the behavior.' },
+      { cue: 'Get Busy', desc: 'Toileting cue (90% on-leash; ALWAYS remove jacket before relieving).' },
+      { cue: 'Let\'s Go', desc: 'Forward movement cue from a stop, curb, door, or stationary position.' },
+      { cue: 'In', desc: 'Enter a vehicle, kennel, or designated space.' },
+      { cue: 'Sit', desc: 'Tucked sit — front paws stay planted in place.' },
+      { cue: 'Down', desc: 'Lie down calmly on all fours.' },
+      { cue: 'Stay', desc: 'Hold current position until released with "Free" or another cue.' },
+      { cue: 'Stand', desc: 'Stand squarely on all four paws (essential for grooming & vet exams).' },
+      { cue: 'Come / Whistle', desc: 'Immediate recall back to handler.' },
+      { cue: 'Free', desc: 'Release cue ending a stay, settle, or collar-hold.' },
+      { cue: 'Drop it', desc: 'Release an item currently held in the puppy\'s mouth.' },
+      { cue: 'Leave It', desc: 'Ignore an item, food, or distraction — never gets that specific item.' },
+      { cue: 'Take It', desc: 'Permission to take an approved toy, chew, or food offered by handler.' },
+      { cue: 'Touch', desc: 'Nose-to-hand target; ideal for redirection, leash mouthing, and overcoming fear.' },
+      { cue: 'Off', desc: 'Keep all four paws on the floor (off furniture, counters, or people).' },
+      { cue: 'Heel', desc: 'Walk closely at handler\'s left side, matching pace.' },
+      { cue: 'Close', desc: 'Tuck tightly beside or between handler\'s legs (transit, elevators, tight spaces).' },
+      { cue: 'Bed', desc: 'Go to and settle on designated mat or dog bed (stationing).' },
+      { cue: 'Steady', desc: 'Slow down pace (stairs, slippery floors, or tight approaches).' },
+      { cue: 'Out', desc: 'Exit a room, vehicle, or space calmly.' },
+      { cue: 'Check It Out', desc: 'Permission to calmly investigate a novel object or greet politely.' },
+      { cue: 'No', desc: 'Calm informational interruption — never harsh or intimidating.' },
+      { cue: 'Oopsie', desc: 'Light, neutral no-reward marker when puppy makes a small mistake.' }
+    ];
+
+    const BODY_LANGUAGE_STATES = [
+      { state: 'Relaxed', color: 'emerald', signs: 'Soft eyes, loose wiggly body, neutral ears, relaxed open mouth, sweeping tail.', action: 'Ideal state for learning and exploring!' },
+      { state: 'Distracted / Tense', color: 'amber', signs: 'Closed mouth, fixed stare, ears pitched forward, stiff posture, slower cue response.', action: 'Create space; use "Touch" or Emergency Lure to regain focus.' },
+      { state: 'Fearful', color: 'orange', signs: 'Tucked tail, lowered body, pinned ears, whale eye, backing away.', action: 'Increase distance immediately; never force puppy closer.' },
+      { state: 'Uncertain / Calming', color: 'yellow', signs: 'Lip licking, yawning (not tired), sudden ground sniffing, head turns, paw lift.', action: 'Puppy is asking for a break. Lower pressure and create space.' },
+      { state: 'Stressed', color: 'amber', signs: 'Heavy panting (not hot), pacing, sudden shedding, sweaty paws, refusing treats.', action: 'End outing/session early and return to a quiet, safe space.' },
+      { state: 'Threatened', color: 'red', signs: 'Stiff freeze, hard stare, growling, bared teeth, lunging or snapping.', action: 'Never punish a growl. Safely remove puppy and notify your PDM.' },
+      { state: 'Needs Space', color: 'orange', signs: 'Turning head/body away, leaning back, hiding behind your legs.', action: 'Advocate for your puppy! Politely say "Sorry, in training."' },
+      { state: 'Release Tension', color: 'emerald', signs: 'Full-body "shake off" (like shaking off water) after a tense or exciting moment.', action: 'Great reset sign! Pause a second before asking for cues.' }
+    ];
+
+    const STRUCTURED_GAMES = [
+      { name: 'Fetch with Rules', desc: 'Use an approved soft/tug toy (NO balls/sticks). Ask for Sit before a short toss, cue "Drop it" on return, then reward.' },
+      { name: 'Hide & Seek', desc: 'Have a helper hold puppy (or use Stay), hide in another room, and call puppy\'s name once. Celebrate big with kibble when found!' },
+      { name: 'Find the Toy', desc: 'Let puppy watch you hide an approved toy under a towel or behind a chair, then release to find it and build confidence.' },
+      { name: 'Name the Toy', desc: 'Label 1–2 favourite approved toys by name during play ("Get Bear!"). Mark "Yes" and reward when puppy touches or brings it.' },
+      { name: 'Puppy Ping Pong', desc: 'Two family members sit 10–15 ft apart and take turns calling puppy back and forth for rapid-fire recall & name recognition.' },
+      { name: 'The Leave It Game', desc: 'Cover a treat in a closed fist. Wait for puppy to back off/look away, mark "Yes", and reward with a different treat from your other hand.' },
+      { name: 'Sniff Games', desc: 'Scatter kibble in a snuffle mat, rolled towel, or clean grass and cue "Go sniff" for calm mental decompression.' }
+    ];
+
+    const HEALTH_CHECK_POINTS = [
+      'Eyes (clear, bright, no redness/discharge)',
+      'Ears (clean, pale pink, no odor/wax)',
+      'Mouth & Teeth (pink gums, clean teeth)',
+      'Skin & Coat (no flakes, redness, bumps, parasites)',
+      'Body Condition (ribs easily felt, visible waist)',
+      'Paws & Nails (clean pads, nails not clicking)',
+      'Movement (even gait, no limping or stiffness)'
+    ];
+
+    const VIDEO_LIBRARY = [
+      // Pre-Placement & Presentations
+      { id: 'v01', cat: 'Pre-Placement & Presentations', title: 'Info Session Recording', url: 'https://www.youtube.com/watch?v=0R6Ve0rAzSM' },
+      { id: 'v02', cat: 'Pre-Placement & Presentations', title: 'Pre-Placement Part 1 (Gwinna)', url: 'https://youtu.be/wNLwI8txS_s' },
+      { id: 'v03', cat: 'Pre-Placement & Presentations', title: 'Pre-Placement Part 2 (Gwinna)', url: 'https://youtu.be/Nr_bq0ZliHw' },
+      { id: 'v04', cat: 'Pre-Placement & Presentations', title: 'Early Training Presentation', url: 'https://youtu.be/R7zKh9E-Uv0' },
+      { id: 'v05', cat: 'Pre-Placement & Presentations', title: 'Recall Presentation', url: 'https://youtu.be/K5psoEuKyGM' },
+      { id: 'v06', cat: 'Pre-Placement & Presentations', title: 'Engage Disengage Presentation', url: 'https://youtu.be/gkzoCWz34KI' },
+      { id: 'v07', cat: 'Pre-Placement & Presentations', title: 'BCL and EBV Presentation', url: 'https://youtu.be/sz0Ohy7Wdxc' },
+      { id: 'v08', cat: 'Pre-Placement & Presentations', title: 'Public Access Test Presentation', url: 'https://youtu.be/N1vxwwK_vDE' },
+      { id: 'v09', cat: 'Pre-Placement & Presentations', title: 'Dog Body Language Visuals', url: 'https://www.youtube.com/watch?v=ptgqVgtFEI4' },
+      // Core Foundations & Positions
+      { id: 'v10', cat: 'Core Foundations & Positions', title: 'Loading Marker', url: 'https://youtube.com/shorts/LHcueUbKxWE?feature=share' },
+      { id: 'v11', cat: 'Core Foundations & Positions', title: 'Whistle Feeding', url: 'https://youtu.be/LaWjjjJ-brE' },
+      { id: 'v12', cat: 'Core Foundations & Positions', title: 'Check-Ins', url: 'https://youtu.be/Ug37-riAkuk' },
+      { id: 'v13', cat: 'Core Foundations & Positions', title: 'Teaching Sit', url: 'https://youtu.be/D6q1vCWTZoQ' },
+      { id: 'v14', cat: 'Core Foundations & Positions', title: 'Sit from Down', url: 'https://youtu.be/iRL6tqdkfpA' },
+      { id: 'v15', cat: 'Core Foundations & Positions', title: 'Teaching Sit at Door', url: 'https://youtu.be/xUigbXKdCBw' },
+      { id: 'v16', cat: 'Core Foundations & Positions', title: 'Sit at the Door, Finished', url: 'https://youtu.be/ITZb0tFip5c' },
+      { id: 'v17', cat: 'Core Foundations & Positions', title: 'Teaching Down', url: 'https://youtu.be/9Noau8Rnv7A' },
+      { id: 'v18', cat: 'Core Foundations & Positions', title: 'Stand', url: 'https://youtu.be/wXUr0PdUcSs' },
+      { id: 'v19', cat: 'Core Foundations & Positions', title: 'Stand Reward on Left', url: 'https://youtu.be/XslxCuC-wvI' },
+      { id: 'v20', cat: 'Core Foundations & Positions', title: 'Duration Stand (1)', url: 'https://youtu.be/aflFMvjgous' },
+      { id: 'v21', cat: 'Core Foundations & Positions', title: 'Duration Stand (2)', url: 'https://youtu.be/doLsvQOvKwI' },
+      { id: 'v22', cat: 'Core Foundations & Positions', title: 'Teaching Stand Lure', url: 'https://youtu.be/dcRQ9RVdNHM' },
+      // Touch, Look, Close & Heel
+      { id: 'v23', cat: 'Touch, Look, Close & Heel', title: 'Touch', url: 'https://youtube.com/shorts/hqcgj9_RXUU?feature=share' },
+      { id: 'v24', cat: 'Touch, Look, Close & Heel', title: 'Touch into Jacket', url: 'https://youtu.be/tYTjZnKI9D0' },
+      { id: 'v25', cat: 'Touch, Look, Close & Heel', title: 'Touch to Overcome Fear', url: 'https://www.youtube.com/watch?v=UJ0nVy5r4A0' },
+      { id: 'v26', cat: 'Touch, Look, Close & Heel', title: 'Teaching Look', url: 'https://youtu.be/0J9_O2v6tLs' },
+      { id: 'v27', cat: 'Touch, Look, Close & Heel', title: 'Teaching Close', url: 'https://youtu.be/iDBu7z-rCok' },
+      { id: 'v28', cat: 'Touch, Look, Close & Heel', title: 'Close Adult Dog', url: 'https://youtube.com/shorts/OVx9WyqKf6c?feature=share' },
+      { id: 'v29', cat: 'Touch, Look, Close & Heel', title: 'Under', url: 'https://youtu.be/quFBUUBGIQw' },
+      { id: 'v30', cat: 'Touch, Look, Close & Heel', title: 'Heel', url: 'https://youtu.be/hKmMj3qmwq8' },
+      { id: 'v31', cat: 'Touch, Look, Close & Heel', title: 'Heel Leash Guidance', url: 'https://youtube.com/shorts/HAo9T-JJyUg?feature=share' },
+      { id: 'v32', cat: 'Touch, Look, Close & Heel', title: 'Heel Food Lure', url: 'https://youtube.com/shorts/xASRmMUjQMg?feature=share' },
+      // Leash Walking & Follow Me
+      { id: 'v33', cat: 'Leash Walking & Follow Me', title: 'Leash Walking Puppy', url: 'https://youtu.be/k0SAeIlyJQw' },
+      { id: 'v34', cat: 'Leash Walking & Follow Me', title: 'Walking Young Pups', url: 'https://youtu.be/X4sc7RF0TKc' },
+      { id: 'v35', cat: 'Leash Walking & Follow Me', title: 'Check It Out', url: 'https://youtu.be/sz0Ohy7Wdxc' },
+      { id: 'v36', cat: 'Leash Walking & Follow Me', title: 'LLW (1)', url: 'https://youtu.be/LZ4D9C65ddw' },
+      { id: 'v37', cat: 'Leash Walking & Follow Me', title: 'LLW (2)', url: 'https://youtu.be/OlXMv_41FWI' },
+      { id: 'v38', cat: 'Leash Walking & Follow Me', title: 'Relaxed and Work Walk', url: 'https://youtu.be/u1g5Cfw_-fc' },
+      { id: 'v39', cat: 'Leash Walking & Follow Me', title: 'Follow Me Puppy', url: 'https://youtu.be/f14V3ScaNSQ' },
+      { id: 'v40', cat: 'Leash Walking & Follow Me', title: 'Left Arm Leash Handling Example', url: 'https://youtu.be/famo1He97RY' },
+      { id: 'v41', cat: 'Leash Walking & Follow Me', title: 'Leash Handling', url: 'https://www.youtube.com/watch?v=Eo-ZbCDKTWc' },
+      { id: 'v42', cat: 'Leash Walking & Follow Me', title: 'Follow Me in House', url: 'https://youtu.be/AiFFW55BuXc' },
+      { id: 'v43', cat: 'Leash Walking & Follow Me', title: 'Follow Me', url: 'https://www.youtube.com/watch?v=KZ-ZY9CV5Fg' },
+      { id: 'v44', cat: 'Leash Walking & Follow Me', title: 'Follow Me with Distractions', url: 'https://youtu.be/078w5gErV4U' },
+      { id: 'v45', cat: 'Leash Walking & Follow Me', title: 'Follow Me with Distractions (Young Dog)', url: 'https://youtu.be/x9fLZPFMmrc' },
+      { id: 'v46', cat: 'Leash Walking & Follow Me', title: 'LLW Goals', url: 'https://youtu.be/A4pnl2JMH80' },
+      { id: 'v47', cat: 'Leash Walking & Follow Me', title: 'Handsfree with Distractions', url: 'https://www.youtube.com/watch?v=tzAS5Ybdjsc' },
+      // Polite Greetings & Recall
+      { id: 'v48', cat: 'Polite Greetings & Recall', title: 'Polite Greetings Baby', url: 'https://youtu.be/I1URSWNPTdU' },
+      { id: 'v49', cat: 'Polite Greetings & Recall', title: 'Greetings – Check It Out', url: 'https://youtu.be/jamdZpkluDE' },
+      { id: 'v50', cat: 'Polite Greetings & Recall', title: 'Greetings – Lure & Distracting People', url: 'https://youtu.be/Crf27UWY7vM' },
+      { id: 'v51', cat: 'Polite Greetings & Recall', title: 'Polite Greetings Luring', url: 'https://youtu.be/9nr9w7nX9dU' },
+      { id: 'v52', cat: 'Polite Greetings & Recall', title: 'Socially Distant Greetings', url: 'https://youtu.be/Scjeyo_z9bA' },
+      { id: 'v53', cat: 'Polite Greetings & Recall', title: 'Polite Greetings', url: 'https://youtu.be/p3a2txRjZcE' },
+      { id: 'v54', cat: 'Polite Greetings & Recall', title: 'Recall', url: 'https://youtu.be/oJMUoprSjFo' },
+      { id: 'v55', cat: 'Polite Greetings & Recall', title: 'Restrained Recall', url: 'https://youtu.be/rDmXNZM5-JU' },
+      { id: 'v56', cat: 'Polite Greetings & Recall', title: 'Advanced Recall', url: 'https://youtu.be/Cal6hgYshGE' },
+      // Obstacles, Escalators & Car Loading
+      { id: 'v57', cat: 'Obstacles, Escalators & Car Loading', title: 'Proofing Stairs', url: 'https://youtu.be/looyEcrImnc' },
+      { id: 'v58', cat: 'Obstacles, Escalators & Car Loading', title: 'Teaching Stairs Going Up', url: 'https://youtu.be/sukPDcNhIeM' },
+      { id: 'v59', cat: 'Obstacles, Escalators & Car Loading', title: 'Proofing Sit at Curb', url: 'https://youtu.be/-1rfO8OnvUk' },
+      { id: 'v60', cat: 'Obstacles, Escalators & Car Loading', title: 'Escalator Platform', url: 'https://youtu.be/QLRDqeNolKU' },
+      { id: 'v61', cat: 'Obstacles, Escalators & Car Loading', title: 'Escalators Up', url: 'https://youtu.be/OdJbgAqzUPQ' },
+      { id: 'v62', cat: 'Obstacles, Escalators & Car Loading', title: "Practicing 'In' the Car", url: 'https://youtu.be/mMKJ2Nlp5OY' },
+      { id: 'v63', cat: 'Obstacles, Escalators & Car Loading', title: 'Controlled Load and Unload', url: 'https://youtu.be/S1PXEf9nPZ0' },
+      // Impulse Control & Distractions
+      { id: 'v64', cat: 'Impulse Control & Distractions', title: 'Engage Disengage', url: 'https://youtu.be/7Mp8N3OtMJk' },
+      { id: 'v65', cat: 'Impulse Control & Distractions', title: 'Daily Chores', url: 'https://youtu.be/6XddGGF7Nag' },
+      { id: 'v66', cat: 'Impulse Control & Distractions', title: 'Vacuum Practice', url: 'https://youtu.be/-fM17omaYUY' },
+      { id: 'v67', cat: 'Impulse Control & Distractions', title: 'Impulse Control / Auto Settle', url: 'https://youtu.be/lA33MqltMyM' },
+      { id: 'v68', cat: 'Impulse Control & Distractions', title: 'Shadow Game', url: 'https://youtu.be/zUBeWXxkykU' },
+      { id: 'v69', cat: 'Impulse Control & Distractions', title: 'Balloon Impulse Control', url: 'https://youtu.be/JXQ6nmqquvs' },
+      { id: 'v70', cat: 'Impulse Control & Distractions', title: 'Dog Distraction', url: 'https://youtu.be/RFU5isnDy5Y' },
+      { id: 'v71', cat: 'Impulse Control & Distractions', title: 'Impulse Control Tug Toy', url: 'https://youtu.be/2mjj0_Q0MVo' },
+      { id: 'v72', cat: 'Impulse Control & Distractions', title: 'Impulse Control', url: 'https://youtu.be/F-515u3Wvfw' },
+      { id: 'v73', cat: 'Impulse Control & Distractions', title: 'Impulse Control 1', url: 'https://youtu.be/ji_FDVcn8Z4' },
+      { id: 'v74', cat: 'Impulse Control & Distractions', title: 'Impulse Control 2', url: 'https://youtu.be/qq-tjtkvqZg' },
+      { id: 'v75', cat: 'Impulse Control & Distractions', title: 'Impulse Control and Use of Toy', url: 'https://youtu.be/AqxUWxeS37I' },
+      { id: 'v76', cat: 'Impulse Control & Distractions', title: 'Food Distractions', url: 'https://youtu.be/fvyDlqUp5AE' },
+      // House Manners, Settling & Handling
+      { id: 'v77', cat: 'House Manners, Settling & Handling', title: 'Leave It Game', url: 'https://youtu.be/4X9wYq16AFw' },
+      { id: 'v78', cat: 'House Manners, Settling & Handling', title: 'Training Good Choice', url: 'https://youtu.be/A97CIXvdyxI' },
+      { id: 'v79', cat: 'House Manners, Settling & Handling', title: 'Good Choice 1', url: 'https://youtu.be/yJW6FiVhuNA' },
+      { id: 'v80', cat: 'House Manners, Settling & Handling', title: 'Teaching Bed', url: 'https://youtu.be/5Mepou5pmvA' },
+      { id: 'v81', cat: 'House Manners, Settling & Handling', title: 'Teaching Bed Through Shaping', url: 'https://youtu.be/dDH46GIVnJc' },
+      { id: 'v82', cat: 'House Manners, Settling & Handling', title: 'Door Manners Bed', url: 'https://youtu.be/-phB4KoOMsM' },
+      { id: 'v83', cat: 'House Manners, Settling & Handling', title: 'Door Manners Bed Finished', url: 'https://youtu.be/mN9v8riK5AI' },
+      { id: 'v84', cat: 'House Manners, Settling & Handling', title: 'Home Behaviour Goals', url: 'https://youtu.be/IieGq3-YR10' },
+      { id: 'v85', cat: 'House Manners, Settling & Handling', title: 'Ringing Bell', url: 'https://youtube.com/shorts/xIZXrqayW7c?feature=share' },
+      { id: 'v86', cat: 'House Manners, Settling & Handling', title: 'Food Refusal', url: 'https://youtu.be/4dQtdzJYF-4' },
+      { id: 'v87', cat: 'House Manners, Settling & Handling', title: 'Jumping Up Back-Tie', url: 'https://youtu.be/zgqKJsG83pw' },
+      { id: 'v88', cat: 'House Manners, Settling & Handling', title: 'Into Jacket', url: 'https://youtube.com/shorts/zh4oyhv9d4c?feature=share' },
+      { id: 'v89', cat: 'House Manners, Settling & Handling', title: 'Rewarding Settle', url: 'https://youtu.be/i7uneMACY4w' },
+      { id: 'v90', cat: 'House Manners, Settling & Handling', title: 'Sit on the Dog', url: 'https://youtu.be/0g98aVq4KB8' },
+      { id: 'v91', cat: 'House Manners, Settling & Handling', title: 'Settle and Follow Me', url: 'https://youtu.be/EaIoR0JigW8' },
+      { id: 'v92', cat: 'House Manners, Settling & Handling', title: 'Settle', url: 'https://youtu.be/fEJBQ4GCh8M' },
+      { id: 'v93', cat: 'House Manners, Settling & Handling', title: 'Get Busy', url: 'https://youtu.be/oeaHw-Q4BWE' },
+      { id: 'v94', cat: 'House Manners, Settling & Handling', title: 'Puppy Biting', url: 'https://youtu.be/lqEX6JZFO1o' },
+      { id: 'v95', cat: 'House Manners, Settling & Handling', title: 'Nipping Dogs', url: 'https://www.youtube.com/watch?v=cX4L8OSkuBM' },
+      { id: 'v96', cat: 'House Manners, Settling & Handling', title: 'Body Handling and Grooming', url: 'https://youtu.be/-tGSNXnb8xU' },
+      { id: 'v97', cat: 'House Manners, Settling & Handling', title: 'Body Handling Young Pup GDB', url: 'https://youtu.be/0Yno3DOhZRM' },
+      { id: 'v98', cat: 'House Manners, Settling & Handling', title: 'Nailtrim Puppy', url: 'https://youtube.com/shorts/e5okxXeHteI?feature=share' },
+      { id: 'v99', cat: 'House Manners, Settling & Handling', title: 'Body Handling Nail Filing', url: 'https://youtu.be/YHirEJ0bhfo' },
+      // Play & Miscellaneous
+      { id: 'v100', cat: 'Play & Miscellaneous', title: 'Teaching Fetch with Rules (1)', url: 'https://youtu.be/gRVt7VqW45s' },
+      { id: 'v101', cat: 'Play & Miscellaneous', title: 'Teaching Fetch with Rules (2)', url: 'https://youtu.be/CXapicyvV3c' },
+      { id: 'v102', cat: 'Play & Miscellaneous', title: 'Fetch with Rules Stage 2', url: 'https://youtu.be/fVgXCFL2Jr0' },
+      { id: 'v103', cat: 'Play & Miscellaneous', title: 'Fetch with Rules Finished', url: 'https://youtu.be/2zLLlbSXp90' },
+      { id: 'v104', cat: 'Play & Miscellaneous', title: 'Advanced Fetch with Rules Outside', url: 'https://youtu.be/ZzaYYSZXlzI' },
+      { id: 'v105', cat: 'Play & Miscellaneous', title: 'Find the Toy', url: 'https://youtu.be/HpMuqpWRJ8Y' },
+      { id: 'v106', cat: 'Play & Miscellaneous', title: 'Find Toy by Name', url: 'https://youtu.be/-wLqqikL6nM' },
+      { id: 'v107', cat: 'Play & Miscellaneous', title: 'Take It / Leave It', url: 'https://youtu.be/g1nfg-Y9ODU' },
+      { id: 'v108', cat: 'Play & Miscellaneous', title: 'Indoor Games', url: 'https://youtu.be/OiAEXEmbK8o' },
+      { id: 'v109', cat: 'Play & Miscellaneous', title: 'Using Toy as Reward', url: 'https://youtu.be/VNd8hX5M1Zs' },
+      { id: 'v110', cat: 'Play & Miscellaneous', title: "Vito's Thinking Game", url: 'https://youtu.be/5osZMrXwYnE' },
+      { id: 'v111', cat: 'Play & Miscellaneous', title: "Vito's Thinking Game Variation", url: 'https://youtu.be/2mrff6XsM6Q' },
+      { id: 'v112', cat: 'Play & Miscellaneous', title: 'Body Blocking', url: 'https://youtu.be/V_SIca0WlI0' },
+      { id: 'v113', cat: 'Play & Miscellaneous', title: 'Head-Turn', url: 'https://youtu.be/Tr647h7fKzI' },
+      { id: 'v114', cat: 'Play & Miscellaneous', title: 'Emergency Lure', url: 'https://youtu.be/3JZfpUk5VsU' },
+      { id: 'v115', cat: 'Play & Miscellaneous', title: 'Working Through Fear', url: 'https://youtu.be/GhLVgbR2L6o' },
+      { id: 'v116', cat: 'Play & Miscellaneous', title: 'Distance Commands', url: 'https://youtu.be/LqzM3Lihy_Y' }
+    ];
+
+    // =========================================================================
+    // 3. APP STATE (IN-MEMORY + FIRESTORE REAL-TIME SYNC)
+    // =========================================================================
+    let currentUser = null;
+    let syncStatus = 'Syncing...';
+    let household = null;
+    let dogs = [];
+    let activeDogId = null;
+
+    let unsubHousehold = null;
+    let unsubDogs = null;
+
+    const ui = {
+      activeTab: 'dashboard',
+      refSubTab: 'cues',
+      schedulePhase: 'auto', // 'auto' | 'observer' | 'participant'
+      openStages: { s1: true, s2: true },
+      cueSearch: '',
+      videoSearch: '',
+      videoCat: 'All',
+      unwatchedOnly: false,
+      gameIdx: 0,
+      pottyType: 'Pee',
+      pottySurface: 'Grass',
+      healthDraft: {}
+    };
+
+    function createDefaultContacts() {
+      return {
+        supervisorName: 'John Ma',
+        supervisorPhone: '236-558-7275',
+        supervisorEmail: '',
+        officeAddress: '7061 Ladner Trunk Road, Delta, BC V4K 3N3',
+        officePhone: '604-940-4504',
+        tollFree: '1-877-940-4504',
+        director: 'Matthias Lenz',
+        directorPhone: '778-991-0839',
+        eastVanClass: '700 Templeton Drive (Mon 10:00 AM)',
+        ladnerClass: '7061 Ladner Trunk Rd (Fri 10:00 AM)',
+        primaryVet: '',
+        primaryVetPhone: '',
+        emergencyVet: '',
+        emergencyVetPhone: '',
+        poisonControl: '1-888-426-4435'
+      };
+    }
+
+    function createDefaultDog(householdId, custom = {}) {
+      const id = 'dog_' + crypto.randomUUID().slice(0, 8);
+      const placementDate = custom.placementDate || '2026-12-18';
+      const placementAgeWeeks = Number(custom.placementAgeWeeks) || 8;
+      const dobDate = new Date(new Date(placementDate + 'T12:00:00').getTime() - placementAgeWeeks * 7 * 86400000);
+      const dob = custom.dob || dobDate.toISOString().slice(0, 10);
+
+      return {
+        id,
+        householdId,
+        createdAt: new Date().toISOString(),
+        profile: {
+          name: custom.name || 'Puppy #1',
+          breed: custom.breed || 'Labrador Retriever',
+          sex: custom.sex || 'TBD',
+          dob,
+          placementDate,
+          placementAgeWeeks,
+          programTrack: custom.programTrack || 'Guide Dog',
+          status: custom.status || 'active'
+        },
+        curriculumProgress: {},
+        quotas: {
+          daily: { walks: 0, training: 0, play: 0 },
+          weekly: { outings: 0, offleash: 0, alone: 0, mall: 0 },
+          monthly: { obedience: 0, pdm: 0, transit: 0, downtown: 0, unique: 0 },
+          pottyLogs: []
+        },
+        healthChecks: [],
+        watchedVideos: {},
+        notes: ''
+      };
+    }
+
+    function generateJoinCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getActiveDog() {
+      return dogs.find(d => d.id === activeDogId) || dogs[0] || null;
+    }
+
+    // =========================================================================
+    // 4. FIRESTORE SYNC ENGINE (STRICT RULES 1, 2, 3)
+    // =========================================================================
+    async function initAuthAndSync() {
+      if (!firebaseReady) {
+        syncStatus = 'Offline';
+        renderAll();
+        return;
+      }
+
+      try {
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.error("Initial auth error:", err);
+        syncStatus = 'Offline';
+        renderAll();
+      }
+
+      onAuthStateChanged(auth, async (user) => {
+        currentUser = user;
+        if (!user) {
+          syncStatus = 'Signed Out';
+          if (unsubHousehold) unsubHousehold();
+          if (unsubDogs) unsubDogs();
+          renderAll();
+          return;
+        }
+        await attachHouseholdListeners(user);
+      });
+    }
+
+    async function attachHouseholdListeners(user) {
+      if (!user) return;
+      syncStatus = 'Syncing...';
+      renderHeader();
+
+      try {
+        const userSettingsRef = doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'household');
+        const snap = await getDoc(userSettingsRef);
+        let householdId = snap.exists() ? snap.data().householdId : null;
+        if (snap.exists() && snap.data().activeDogId) {
+          activeDogId = snap.data().activeDogId;
+        }
+
+        if (!householdId) {
+          // Create new Household + Default Puppy #1
+          householdId = 'hh_' + crypto.randomUUID().slice(0, 10);
+          const newHousehold = {
+            id: householdId,
+            name: (user.displayName ? `${user.displayName}'s Household` : 'My Puppy Household'),
+            joinCode: generateJoinCode(),
+            members: [user.uid],
+            memberEmails: user.email ? [user.email] : ['Guest'],
+            createdAt: new Date().toISOString(),
+            contacts: createDefaultContacts()
+          };
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', householdId), newHousehold);
+
+          const firstDog = createDefaultDog(householdId);
+          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', firstDog.id), firstDog);
+          activeDogId = firstDog.id;
+          await setDoc(userSettingsRef, { householdId, activeDogId });
+        }
+
+        // Subscribe to Household
+        if (unsubHousehold) unsubHousehold();
+        unsubHousehold = onSnapshot(
+          doc(db, 'artifacts', appId, 'public', 'data', 'households', householdId),
+          (docSnap) => {
+            if (docSnap.exists()) {
+              household = { id: docSnap.id, ...docSnap.data() };
+              syncStatus = 'Synced to Cloud';
+              renderAll();
+            }
+          },
+          (err) => {
+            console.error("Household snapshot error:", err);
+            syncStatus = 'Offline';
+            renderHeader();
+          }
+        );
+
+        // Subscribe to Dogs (Simple collection query - RULE 2 compliant, filtered in JS)
+        if (unsubDogs) unsubDogs();
+        unsubDogs = onSnapshot(
+          collection(db, 'artifacts', appId, 'public', 'data', 'dogs'),
+          (querySnap) => {
+            const list = [];
+            querySnap.forEach(d => {
+              const data = d.data();
+              if (data.householdId === householdId) {
+                list.push({ id: d.id, ...data });
+              }
+            });
+            list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
+            dogs = list;
+            if (!activeDogId || !dogs.some(d => d.id === activeDogId)) {
+              activeDogId = dogs[0]?.id || null;
+            }
+            syncStatus = 'Synced to Cloud';
+            renderAll();
+          },
+          (err) => {
+            console.error("Dogs snapshot error:", err);
+            syncStatus = 'Offline';
+            renderHeader();
+          }
+        );
+      } catch (err) {
+        console.error("Attach household error:", err);
+        syncStatus = 'Offline';
+        showToast('Could not connect to cloud database', 'error');
+        renderAll();
+      }
+    }
+
+    async function saveDogPatch(dogId, patch) {
+      if (!currentUser || !dogId) return;
+      syncStatus = 'Syncing...';
+      renderHeader();
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', dogId), patch);
+        syncStatus = 'Synced to Cloud';
+        renderHeader();
+      } catch (err) {
+        console.error("Save dog error:", err);
+        syncStatus = 'Offline';
+        showToast('Sync error — check connection', 'error');
+        renderHeader();
+      }
+    }
+
+    async function saveHouseholdPatch(patch) {
+      if (!currentUser || !household) return;
+      syncStatus = 'Syncing...';
+      renderHeader();
+      try {
+        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', household.id), patch);
+        syncStatus = 'Synced to Cloud';
+        renderHeader();
+      } catch (err) {
+        console.error("Save household error:", err);
+        showToast('Failed to save household settings', 'error');
+      }
+    }
+
+    // =========================================================================
+    // 5. HELPERS (Toast, Clipboard, Date/Age Math, ICS Generator)
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-red-600' : type === 'info' ? 'bg-slate-800' : 'bg-pacific-700';
+      el.className = `${bg} text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-lg pointer-events-auto transition-all duration-300 opacity-0 translate-y-2`;
+      el.textContent = msg;
+      box.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-2'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => el.remove(), 300);
+      }, 2800);
+    }
+
+    function copyText(text, label = 'Copied!') {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(label);
+      } catch (e) {
+        showToast('Could not copy automatically', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function getDogMetrics(dog) {
+      if (!dog) return null;
+      const p = dog.profile;
+      const placementDate = new Date((p.placementDate || '2026-12-18') + 'T12:00:00');
+      const dob = new Date((p.dob || '2026-10-23') + 'T12:00:00');
+      const now = new Date();
+
+      const daysSincePlacement = Math.floor((now - placementDate) / 86400000);
+      const isPrePlacement = daysSincePlacement < 0;
+      const ageDays = Math.max(0, Math.floor((now - dob) / 86400000));
+      const ageWeeks = +(ageDays / 7).toFixed(1);
+      const ageMonths = +(ageDays / 30.4375).toFixed(1);
+
+      let phase = 'Observer Phase: 0–4 Months';
+      let phaseShort = 'observer';
+      let phaseColor = 'bg-pacific-100 text-pacific-800 border-pacific-200';
+      if (isPrePlacement) {
+        phase = 'Pre-Placement Prep';
+        phaseColor = 'bg-gold-100 text-gold-700 border-gold-500/30';
+      } else if (ageMonths >= 15) {
+        phase = 'Advanced Training Prep: 15–18+ Mo';
+        phaseShort = 'participant';
+        phaseColor = 'bg-purple-100 text-purple-800 border-purple-200';
+      } else if (ageMonths >= 6) {
+        phase = 'Participant Phase: 6–15 Months';
+        phaseShort = 'participant';
+        phaseColor = 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      } else if (ageMonths >= 4) {
+        phase = 'Transition: 4–6 Months';
+        phaseShort = 'participant';
+        phaseColor = 'bg-gold-100 text-gold-700 border-gold-500/30';
+      }
+
+      const progressPct = Math.min(100, Math.max(0, Math.round((ageMonths / 16.5) * 100)));
+
+      // Placement = Week 8 baseline for all 17 milestones
+      const wkDate = (weekNum) => {
+        const d = new Date(placementDate.getTime() + (weekNum - 8) * 7 * 86400000);
+        return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' });
+      };
+
+      const milestones = [
+        { wk: 7, label: 'Pre-Placement Meeting', date: wkDate(7) },
+        { wk: 8, label: 'Placement Day!', date: wkDate(8) },
+        { wk: 9, label: 'Home Visit with Supervisor', date: wkDate(9) },
+        { wk: 10, label: 'Vaccination #1 (Wed PM) + Foundation Class', date: wkDate(10) },
+        { wk: 11, label: 'Foundation Obedience Class #2', date: wkDate(11) },
+        { wk: 12, label: '1-on-1 with Supervisor + Obedience', date: wkDate(12) },
+        { wk: 13, label: 'Vaccination #2 (Wed PM) + Obedience', date: wkDate(13) },
+        { wk: 14, label: '1-on-1 + Obedience', date: wkDate(14) },
+        { wk: 15, label: 'Foundation Obedience Class', date: wkDate(15) },
+        { wk: 16, label: '1-on-1 + Obedience', date: wkDate(16) },
+        { wk: 17, label: 'Vaccination #3 (Full Vax Unlocked!) + Obedience', date: wkDate(17) },
+        { wk: 18, label: '1-on-1 + Obedience', date: wkDate(18) },
+        { wk: 19, label: '10 Foundation Classes Complete → Bi-weekly', date: wkDate(19) },
+        { wk: 22, label: 'Meal Transition: 3 meals → 2 meals/day (~5 Mo)', date: wkDate(22) },
+        { wk: 26, label: 'Participant Phase Begins (~6 Mo)', date: wkDate(26) },
+        { wk: 32, label: 'Obstacle Work Begins: Curbs, Stairs, Doors (~7–8 Mo)', date: wkDate(32) },
+        { wk: 65, label: 'Advanced Training / Breeding Intake (15–18 Mo)', date: `${wkDate(65)} – ${wkDate(78)}` }
+      ].map(m => ({ ...m, done: ageWeeks >= m.wk }));
+
+      return { isPrePlacement, daysSincePlacement, ageWeeks, ageMonths, phase, phaseShort, phaseColor, progressPct, milestones };
+    }
+
+    function downloadICS(type) {
+      const dog = getActiveDog();
+      const name = dog?.profile?.name || 'Puppy';
+      const placementDate = new Date((dog?.profile?.placementDate || '2026-12-18') + 'T12:00:00');
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const fmt = d => `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}T${pad(d.getHours())}${pad(d.getMinutes())}00`;
+
+      let events = [];
+      if (type === 'class-eastvan' || type === 'class-ladner') {
+        const isEast = type === 'class-eastvan';
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 10, 0, 0);
+        const end = new Date(d.getTime() + 45 * 60000);
+        events.push({
+          uid: `${type}-${Date.now()}`,
+          start: fmt(d), end: fmt(end),
+          rrule: isEast ? 'RRULE:FREQ=WEEKLY;BYDAY=MO' : 'RRULE:FREQ=WEEKLY;BYDAY=FR',
+          summary: `${name}: Obedience Class (${isEast ? 'East Van' : 'Ladner'})`,
+          desc: isEast ? '700 Templeton Drive (Mon 10:00 AM)' : '7061 Ladner Trunk Rd (Fri 10:00 AM)'
+        });
+      } else if (type === 'vax') {
+        [10, 13, 17].forEach((wk, i) => {
+          const d = new Date(placementDate.getTime() + (wk - 8) * 7 * 86400000);
+          d.setHours(14, 0, 0, 0);
+          const end = new Date(d.getTime() + 60 * 60000);
+          events.push({
+            uid: `vax-${wk}-${Date.now()}`,
+            start: fmt(d), end: fmt(end), rrule: '',
+            summary: `${name}: Week ${wk} Vaccination #${i + 1} (Wed PM)`,
+            desc: wk === 17 ? 'Final vaccination! Unlocks transit & safe off-leash.' : 'BC & Alberta Guide Dogs scheduled vaccination.'
+          });
+        });
+      } else if (type === 'pdm') {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7, 14, 0, 0);
+        const end = new Date(d.getTime() + 60 * 60000);
+        events.push({
+          uid: `pdm-${Date.now()}`, start: fmt(d), end: fmt(end),
+          rrule: 'RRULE:FREQ=MONTHLY;COUNT=18',
+          summary: `${name}: Monthly 1-on-1 Supervisor Check-In`,
+          desc: '45–60 min 1-on-1 session with your Puppy Supervisor / PDM.'
+        });
+      } else if (type === 'health') {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 19, 0, 0);
+        const end = new Date(d.getTime() + 20 * 60000);
+        events.push({
+          uid: `health-${Date.now()}`, start: fmt(d), end: fmt(end),
+          rrule: 'RRULE:FREQ=WEEKLY;BYDAY=WE,SU',
+          summary: `${name}: 7-Point Health Check & Grooming`,
+          desc: 'Eyes, Ears (tissues only), Mouth/Teeth, Skin/Coat, Body Condition, Paws/Nails, Movement.'
+        });
+      } else if (type === 'daily-train') {
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 18, 0, 0);
+        const end = new Date(d.getTime() + 15 * 60000);
+        events.push({
+          uid: `train-${Date.now()}`, start: fmt(d), end: fmt(end),
+          rrule: 'RRULE:FREQ=DAILY;COUNT=180',
+          summary: `${name}: 10-Min Training & Structured Play`,
+          desc: 'Short positive training session + approved structured play game.'
+        });
+      }
+
+      const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Puppy Raiser Companion//BCAGD//EN'];
+      events.forEach(ev => {
+        lines.push('BEGIN:VEVENT', `UID:${ev.uid}@bcagd`, `DTSTAMP:${fmt(now)}`, `DTSTART:${ev.start}`, `DTEND:${ev.end}`);
+        if (ev.rrule) lines.push(ev.rrule);
+        lines.push(`SUMMARY:${ev.summary}`, `DESCRIPTION:${ev.desc}`, 'END:VEVENT');
+      });
+      lines.push('END:VCALENDAR');
+
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `puppy-raiser-${type}.ics`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Calendar (.ics) file downloaded!');
+    }
+
+    // =========================================================================
+    // 6. RENDERING ENGINE
+    // =========================================================================
+    function renderHeader() {
+      const box = document.getElementById('header-controls');
+      const activeDog = getActiveDog();
+      const syncDot = syncStatus === 'Synced to Cloud' ? 'bg-emerald-400' : syncStatus === 'Syncing...' ? 'bg-gold-500 animate-pulse' : 'bg-red-400';
+
+      box.innerHTML = `
+        <div class="relative flex items-center gap-1.5">
+          <select onchange="window.appActions.selectDog(this.value)" aria-label="Select Dog"
+            class="bg-pacific-800 hover:bg-pacific-900 text-white text-xs sm:text-sm font-semibold pl-3 pr-7 py-2 rounded-xl border border-white/15 outline-none cursor-pointer max-w-[130px] sm:max-w-[180px] truncate">
+            ${dogs.length ? dogs.map(d => `<option value="${d.id}" ${d.id === activeDog?.id ? 'selected' : ''}>${escapeHtml(d.profile.name)}${d.profile.status !== 'active' ? ' (' + d.profile.status + ')' : ''}</option>`).join('') : '<option>Loading...</option>'}
+          </select>
+          <button onclick="window.appActions.openAddDogModal()" title="Add Dog"
+            class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gold-500 hover:bg-gold-600 text-pacific-900 font-extrabold flex items-center justify-center transition cursor-pointer shadow-xs">+</button>
+          ${activeDog ? `
+            <button onclick="window.appActions.openEditDogModal()" title="Edit Dog"
+              class="hidden sm:flex w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 text-white items-center justify-center transition cursor-pointer">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
+            </button>
+          ` : ''}
+        </div>
+        <button onclick="window.appActions.openSyncModal()"
+          class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full ${syncDot}"></span>
+          <span class="hidden sm:inline">${syncStatus === 'Synced to Cloud' ? 'Sync & Household' : syncStatus}</span>
+          <span class="sm:hidden">Sync</span>
+        </button>
+      `;
+    }
+
+    function renderNavs() {
+      document.getElementById('desktop-nav').innerHTML = TABS.map(t => {
+        const active = ui.activeTab === t.id;
+        return `
+          <button onclick="window.appActions.switchTab('${t.id}')"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${active ? 'bg-gold-500 text-pacific-900 shadow-xs' : 'text-pacific-100 hover:bg-white/10'}">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${t.icon}"/></svg>
+            ${t.fullLabel}
+          </button>
+        `;
+      }).join('');
+
+      document.getElementById('mobile-nav').innerHTML = TABS.map(t => {
+        const active = ui.activeTab === t.id;
+        return `
+          <button onclick="window.appActions.switchTab('${t.id}')"
+            class="flex flex-col items-center justify-center py-1 rounded-xl transition cursor-pointer ${active ? 'text-pacific-700 font-bold' : 'text-slate-400 font-medium'}">
+            <svg class="w-5 h-5 mb-0.5 ${active ? 'text-pacific-700' : 'text-slate-400'}" fill="none" stroke="currentColor" stroke-width="${active ? '2.4' : '1.9'}" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${t.icon}"/></svg>
+            <span class="text-[10px] leading-tight">${t.label}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderNavs();
+      const main = document.getElementById('app-main');
+      const dog = getActiveDog();
+      if (!dog) {
+        main.innerHTML = `<div class="text-center py-16"><p class="text-slate-500 text-sm">No dog profile yet.</p><button onclick="window.appActions.openAddDogModal()" class="mt-3 px-4 py-2 bg-pacific-700 text-white rounded-xl text-sm font-bold cursor-pointer">+ Add First Puppy</button></div>`;
+        return;
+      }
+      if (ui.activeTab === 'dashboard') main.innerHTML = renderDashboard(dog);
+      else if (ui.activeTab === 'curriculum') main.innerHTML = renderCurriculum(dog);
+      else if (ui.activeTab === 'schedule') main.innerHTML = renderSchedule(dog);
+      else if (ui.activeTab === 'reference') main.innerHTML = renderReference(dog);
+      else if (ui.activeTab === 'videos') main.innerHTML = renderVideos(dog);
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 1: DASHBOARD
+    // -------------------------------------------------------------------------
+    function renderDashboard(dog) {
+      const m = getDogMetrics(dog);
+      const totalTasks = CURRICULUM_STAGES.reduce((a, s) => a + s.items.length, 0);
+      const doneTasks = Object.values(dog.curriculumProgress || {}).filter(Boolean).length;
+      const currPct = Math.round((doneTasks / totalTasks) * 100);
+      const watchedCount = Object.values(dog.watchedVideos || {}).filter(Boolean).length;
+      const outingsDone = dog.quotas?.weekly?.outings || 0;
+
+      const checks = dog.healthChecks || [];
+      let healthAgo = 'None yet';
+      if (checks.length) {
+        const last = new Date(checks[0].date);
+        const days = Math.floor((new Date() - last) / 86400000);
+        healthAgo = days === 0 ? 'Today' : `${days}d ago`;
+      }
+
+      const pottyLogs = dog.quotas?.pottyLogs || [];
+      let lastPottyText = 'No logs yet today';
+      if (pottyLogs.length) {
+        const mins = Math.max(0, Math.floor((Date.now() - new Date(pottyLogs[0].time).getTime()) / 60000));
+        const hrs = Math.floor(mins / 60);
+        lastPottyText = hrs > 0 ? `${hrs}h ${mins % 60}m ago (${pottyLogs[0].type} on ${pottyLogs[0].surface})` : `${mins}m ago (${pottyLogs[0].type} on ${pottyLogs[0].surface})`;
+      }
+
+      return `
+        <div class="space-y-5">
+          <!-- Hero Card -->
+          <div class="bg-gradient-to-br from-pacific-700 to-pacific-800 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-gold-500 text-pacific-900">${escapeHtml(dog.profile.programTrack)}</span>
+                  <span class="text-xs text-pacific-200 font-medium">${escapeHtml(dog.profile.breed)}</span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold mt-1.5 flex items-center gap-2">
+                  ${escapeHtml(dog.profile.name)}
+                  <button onclick="window.appActions.openEditDogModal()" class="text-xs font-semibold bg-white/15 hover:bg-white/25 px-2.5 py-1 rounded-lg transition cursor-pointer">Edit</button>
+                </h2>
+              </div>
+              <span class="px-3 py-1.5 rounded-full text-xs font-bold border ${m.phaseColor}">${m.phase}</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 sm:gap-4 mt-5">
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <p class="text-[11px] text-pacific-200">Current Age</p>
+                <p class="text-lg sm:text-xl font-extrabold mt-0.5">${m.ageWeeks} <span class="text-xs font-semibold">wks</span></p>
+                <p class="text-[11px] text-pacific-200">${m.ageMonths} months</p>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <p class="text-[11px] text-pacific-200">${m.isPrePlacement ? 'Until Pickup' : 'Since Placement'}</p>
+                <p class="text-lg sm:text-xl font-extrabold text-gold-400 mt-0.5">${Math.abs(m.daysSincePlacement)} <span class="text-xs font-semibold">days</span></p>
+                <p class="text-[11px] text-pacific-200">${escapeHtml(dog.profile.placementDate)}</p>
+              </div>
+              <div class="bg-white/10 rounded-xl p-3 border border-white/10">
+                <p class="text-[11px] text-pacific-200">Intake Progress</p>
+                <p class="text-lg sm:text-xl font-extrabold mt-0.5">${m.progressPct}%</p>
+                <p class="text-[11px] text-pacific-200">15–18 mo goal</p>
+              </div>
+            </div>
+
+            <div class="mt-4">
+              <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+                <div class="h-full bg-gold-500 rounded-full transition-all duration-500" style="width:${m.progressPct}%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Metrics -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <button onclick="window.appActions.switchTab('curriculum')" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
+              <p class="text-xs font-semibold text-slate-500">Curriculum</p>
+              <p class="text-xl font-extrabold text-pacific-700 mt-1">${currPct}%</p>
+              <p class="text-[11px] text-slate-400">${doneTasks}/${totalTasks} tasks</p>
+            </button>
+            <button onclick="window.appActions.switchTab('videos')" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
+              <p class="text-xs font-semibold text-slate-500">Videos Watched</p>
+              <p class="text-xl font-extrabold text-pacific-700 mt-1">${watchedCount}</p>
+              <p class="text-[11px] text-slate-400">of ${VIDEO_LIBRARY.length} official</p>
+            </button>
+            <button onclick="window.appActions.switchTab('schedule')" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
+              <p class="text-xs font-semibold text-slate-500">Weekly Outings</p>
+              <p class="text-xl font-extrabold text-gold-600 mt-1">${outingsDone}/5</p>
+              <p class="text-[11px] text-slate-400">Goal: 4–5+ / wk</p>
+            </button>
+            <button onclick="window.appActions.switchTab('schedule')" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
+              <p class="text-xs font-semibold text-slate-500">Last Health Check</p>
+              <p class="text-xl font-extrabold text-slate-800 mt-1">${healthAgo}</p>
+              <p class="text-[11px] text-slate-400">2–3× / week</p>
+            </button>
+          </div>
+
+          <!-- Quick Potty / "Get Busy" Logger -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Quick "Get Busy" Logger</h3>
+                <p class="text-xs text-slate-500">Remember: 30–90 min rule, 90% on-leash, jacket OFF first.</p>
+              </div>
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-pacific-50 text-pacific-700 border border-pacific-100">Last: ${lastPottyText}</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                ${['Pee', 'Poop', 'Both'].map(t => `
+                  <button onclick="window.appActions.setPottyType('${t}')" class="px-3 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${ui.pottyType === t ? 'bg-white text-pacific-700 shadow-xs' : 'text-slate-600'}">${t}</button>
+                `).join('')}
+              </div>
+              <div class="inline-flex bg-slate-100 p-1 rounded-xl">
+                ${['Grass', 'Concrete', 'Gravel', 'Turf'].map(s => `
+                  <button onclick="window.appActions.setPottySurface('${s}')" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${ui.pottySurface === s ? 'bg-white text-pacific-700 shadow-xs' : 'text-slate-600'}">${s}</button>
+                `).join('')}
+              </div>
+              <button onclick="window.appActions.logPotty()" class="ml-auto px-4 py-2 rounded-xl bg-pacific-700 hover:bg-pacific-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+                + Log Relief
+              </button>
+            </div>
+          </div>
+
+          <!-- Auto-Calculated 17 Program Milestones -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+            <div class="flex items-center justify-between mb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Program Milestones (Auto-Calculated)</h3>
+                <p class="text-xs text-slate-500">Computed from Placement Date = Week 8 (${escapeHtml(dog.profile.placementDate)})</p>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              ${m.milestones.map(ms => `
+                <div class="flex items-start gap-2.5 p-3 rounded-xl border ${ms.done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200/80'}">
+                  <span class="mt-0.5 px-2 py-0.5 rounded-md text-[10px] font-extrabold shrink-0 ${ms.done ? 'bg-emerald-600 text-white' : 'bg-pacific-700 text-white'}">Wk ${ms.wk}</span>
+                  <div class="min-w-0">
+                    <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${ms.label}</p>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${ms.date}</p>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: TRAINING CURRICULUM
+    // -------------------------------------------------------------------------
+    function renderCurriculum(dog) {
+      const prog = dog.curriculumProgress || {};
+      return `
+        <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Training Curriculum</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Synced per dog: ${escapeHtml(dog.profile.name)}</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="window.appActions.toggleAllStages(true)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Expand All</button>
+              <button onclick="window.appActions.toggleAllStages(false)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Collapse All</button>
+            </div>
+          </div>
+
+          ${CURRICULUM_STAGES.map(stage => {
+            const isOpen = !!ui.openStages[stage.id];
+            const done = stage.items.filter(i => prog[i.id]).length;
+            const total = stage.items.length;
+            const pct = Math.round((done / total) * 100);
+            return `
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                <button onclick="window.appActions.toggleStage('${stage.id}')" class="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition cursor-pointer">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-pacific-50 text-pacific-700">${stage.badge}</span>
+                      <h3 class="text-sm sm:text-base font-bold text-slate-900">${stage.title}</h3>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">${stage.summary}</p>
+                  </div>
+                  <div class="flex items-center gap-3 shrink-0">
+                    <div class="text-right hidden sm:block">
+                      <span class="text-xs font-bold ${pct === 100 ? 'text-emerald-600' : 'text-slate-600'}">${done}/${total}</span>
+                      <div class="w-20 h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                        <div class="h-full bg-pacific-700 rounded-full" style="width:${pct}%"></div>
+                      </div>
+                    </div>
+                    <svg class="w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                  </div>
+                </button>
+                ${isOpen ? `
+                  <div class="border-t border-slate-100 p-3.5 sm:p-4 space-y-2.5 bg-slate-50/50">
+                    ${stage.items.map(item => {
+                      const checked = !!prog[item.id];
+                      return `
+                        <div class="flex items-start gap-3 p-3 rounded-xl bg-white border ${checked ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'}">
+                          <input type="checkbox" ${checked ? 'checked' : ''} onchange="window.appActions.toggleTask('${item.id}')"
+                            class="mt-1 w-4 h-4 accent-pacific-700 rounded cursor-pointer shrink-0" />
+                          <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                              <p class="text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-900'}">${item.title}</p>
+                              ${item.videoUrl ? `<a href="${item.videoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-pacific-700 bg-pacific-50 hover:bg-pacific-100 px-2.5 py-1 rounded-lg">▶ ${item.videoLabel}</a>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.detail}</p>
+                          </div>
+                        </div>
+                      `;
+                    }).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 3: SCHEDULE, QUOTAS & REMINDERS
+    // -------------------------------------------------------------------------
+    function renderSchedule(dog) {
+      const m = getDogMetrics(dog);
+      const effectivePhase = ui.schedulePhase === 'auto' ? m.phaseShort : ui.schedulePhase;
+      const isObserver = effectivePhase === 'observer';
+      const q = dog.quotas || { daily: {}, weekly: {}, monthly: {} };
+      const game = STRUCTURED_GAMES[ui.gameIdx % STRUCTURED_GAMES.length];
+      const maxOutingMin = Math.max(5, Math.round(m.ageMonths * 5));
+
+      const dailyList = [
+        { k: 'walks', label: 'Leash Walks', goal: 2, note: 'Balanced inside & outside' },
+        { k: 'training', label: 'Training / Mental Stim', goal: 3, note: '5–10 min sessions' },
+        { k: 'play', label: 'Structured Play Session', goal: 1, note: 'Approved game' }
+      ];
+      const weeklyList = [
+        { k: 'outings', label: 'Public Outings', goal: 5, note: 'Target 5 (min 4)' },
+        { k: 'offleash', label: 'Off-Leash Outings', goal: 4, note: 'Target 3–4 (after full vax)' },
+        { k: 'alone', label: 'Left Home Alone', goal: 4, note: 'Target 3–4 (max 4 hrs)' },
+        { k: 'mall', label: 'Mall (Escalators/Elevators)', goal: 2, note: 'Target 1–3 / wk' }
+      ];
+      const monthlyList = [
+        { k: 'obedience', label: 'Obedience Classes', goal: 2, note: '2× / mo' },
+        { k: 'pdm', label: '1-on-1 with Supervisor', goal: 1, note: '45–60 min' },
+        { k: 'transit', label: 'Public Transit', goal: 2, note: '2× / mo (17+ wks)' },
+        { k: 'downtown', label: 'Downtown Outing', goal: 2, note: '2× / mo' },
+        { k: 'unique', label: 'Unique Experience', goal: 1, note: 'Market, car wash, event' }
+      ];
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-xl font-extrabold text-slate-900">Quotas, Schedule &amp; Reminders</h2>
+              <p class="text-xs sm:text-sm text-slate-500">Stimulating Outing Exercise Limit for ${escapeHtml(dog.profile.name)}: <strong class="text-pacific-700">${maxOutingMin} min</strong> (5 min × ${m.ageMonths} mo, up to 2×/day).</p>
+            </div>
+            <div class="inline-flex bg-slate-200/80 p-1 rounded-xl self-start">
+              <button onclick="window.appActions.setSchedulePhase('observer')" class="px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${isObserver ? 'bg-white text-pacific-700 shadow-xs' : 'text-slate-600'}">Observer (0–4 Mo)</button>
+              <button onclick="window.appActions.setSchedulePhase('participant')" class="px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${!isObserver ? 'bg-white text-pacific-700 shadow-xs' : 'text-slate-600'}">Participant (6+ Mo)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <!-- Daily Quotas -->
+            <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Daily Quotas</h3>
+                <button onclick="window.appActions.resetQuota('daily')" class="text-xs font-bold text-slate-400 hover:text-red-600 cursor-pointer">Reset Today</button>
+              </div>
+              ${dailyList.map(i => renderQuotaRow('daily', i, q.daily?.[i.k] || 0)).join('')}
+            </div>
+
+            <!-- Structured Play Game Picker -->
+            <div class="bg-pacific-700 text-white rounded-2xl p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-gold-400">Official Structured Play</span>
+                <h3 class="text-lg font-extrabold mt-1">${game.name}</h3>
+                <p class="text-xs sm:text-sm text-pacific-100 mt-2 leading-relaxed">${game.desc}</p>
+              </div>
+              <button onclick="window.appActions.nextGame()" class="mt-4 w-full py-2.5 bg-gold-500 hover:bg-gold-600 text-pacific-900 font-extrabold text-xs rounded-xl cursor-pointer">
+                Next Official Game →
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- Weekly Quotas -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Weekly Quotas</h3>
+                <button onclick="window.appActions.resetQuota('weekly')" class="text-xs font-bold text-slate-400 hover:text-red-600 cursor-pointer">Reset Week</button>
+              </div>
+              ${weeklyList.map(i => renderQuotaRow('weekly', i, q.weekly?.[i.k] || 0)).join('')}
+            </div>
+
+            <!-- Monthly Quotas -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900">Monthly Quotas</h3>
+                <button onclick="window.appActions.resetQuota('monthly')" class="text-xs font-bold text-slate-400 hover:text-red-600 cursor-pointer">Reset Month</button>
+              </div>
+              ${monthlyList.map(i => renderQuotaRow('monthly', i, q.monthly?.[i.k] || 0)).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+            <!-- 7-Point Head-to-Tail Health Check -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">7-Point Health Check (2–3×/wk)</h3>
+                  <p class="text-xs text-slate-500">Check all 7 points and log a dated entry to Firestore.</p>
+                </div>
+                <button onclick="window.appActions.logHealthCheck()" class="px-3.5 py-2 rounded-xl bg-pacific-700 hover:bg-pacific-800 text-white text-xs font-bold cursor-pointer">Log Check</button>
+              </div>
+              <div class="space-y-1.5">
+                ${HEALTH_CHECK_POINTS.map((pt, idx) => `
+                  <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 text-xs cursor-pointer">
+                    <input type="checkbox" ${ui.healthDraft[idx] ? 'checked' : ''} onchange="window.appActions.toggleHealthDraft(${idx})" class="w-4 h-4 accent-pacific-700 rounded cursor-pointer" />
+                    <span class="text-slate-700">${pt}</span>
+                  </label>
+                `).join('')}
+              </div>
+              ${(dog.healthChecks || []).length ? `
+                <div class="mt-4 pt-3 border-t border-slate-100">
+                  <p class="text-[11px] font-bold uppercase text-slate-400 mb-2">Recent Logged Checks</p>
+                  <div class="space-y-1.5">
+                    ${dog.healthChecks.slice(0, 4).map(c => `
+                      <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg">
+                        <span class="font-semibold text-slate-700">${new Date(c.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                        <span class="text-emerald-700 font-bold">${c.checkedCount}/7 checked</span>
+                      </div>
+                    `).join('')}
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- One-Click ICS Calendar Exports -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900">One-Click Calendar Reminders (.ics)</h3>
+              <p class="text-xs text-slate-500 mt-0.5 mb-4">Add directly to Apple Calendar or Google Calendar.</p>
+              <div class="space-y-2">
+                <button onclick="window.appActions.downloadICS('class-eastvan')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">📅 Weekly Obedience — East Van (Mon 10:00 AM)</button>
+                <button onclick="window.appActions.downloadICS('class-ladner')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">📅 Weekly Obedience — Ladner (Fri 10:00 AM)</button>
+                <button onclick="window.appActions.downloadICS('vax')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">💉 Vaccination Wednesdays (Weeks 10, 13, 17)</button>
+                <button onclick="window.appActions.downloadICS('pdm')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">🤝 Monthly 1-on-1 Supervisor Check-In</button>
+                <button onclick="window.appActions.downloadICS('health')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">🩺 Twice-Weekly Health Check &amp; Grooming</button>
+                <button onclick="window.appActions.downloadICS('daily-train')" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-slate-50 hover:bg-pacific-50 border border-slate-200 text-xs font-bold text-slate-800 cursor-pointer">⭐ Daily 10-Min Training &amp; Play</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderQuotaRow(group, item, val) {
+      const pct = Math.min(100, Math.round((val / item.goal) * 100));
+      return `
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div class="min-w-0">
+              <span class="text-sm font-bold text-slate-900">${item.label}</span>
+              <span class="text-[11px] text-slate-500 ml-1">(${item.note})</span>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="window.appActions.adjustQuota('${group}','${item.k}',-1)" class="w-8 h-8 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 cursor-pointer">−</button>
+              <span class="w-10 text-center text-xs font-extrabold ${val >= item.goal ? 'text-emerald-600' : 'text-slate-800'}">${val}/${item.goal}</span>
+              <button onclick="window.appActions.adjustQuota('${group}','${item.k}',1)" class="w-8 h-8 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">+</button>
+            </div>
+          </div>
+          <div class="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div class="h-full ${val >= item.goal ? 'bg-emerald-600' : 'bg-gold-500'} rounded-full transition-all" style="width:${pct}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 4: QUICK REFERENCE HUB
+    // -------------------------------------------------------------------------
+    function renderReference() {
+      const subTabs = [
+        { id: 'cues', label: '24 Cues' },
+        { id: 'rules', label: 'Rules & Toys' },
+        { id: 'body', label: 'Body Language' },
+        { id: 'care', label: 'Care & Grooming' },
+        { id: 'health', label: 'Health & Contacts' }
+      ];
+
+      let body = '';
+      if (ui.refSubTab === 'cues') {
+        const q = ui.cueSearch.toLowerCase();
+        const list = OFFICIAL_CUES.filter(c => c.cue.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
+        body = `
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
+            <div class="bg-pacific-50 border border-pacific-100 rounded-2xl p-3.5 text-xs"><strong class="text-pacific-900">Mark &amp; Reward:</strong> Say "Yes" at exact moment, reward at left pants seam. Never mark without rewarding.</div>
+            <div class="bg-gold-50 border border-gold-100 rounded-2xl p-3.5 text-xs"><strong class="text-gold-700">Luring vs Emergency Lure:</strong> Fade food lures quickly; use Emergency Lure proactively past overwhelming triggers.</div>
+            <div class="bg-slate-100 border border-slate-200 rounded-2xl p-3.5 text-xs"><strong class="text-slate-900">The Three D's:</strong> Increase Duration, Distance, or Distraction ONE at a time.</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+            <input type="text" value="${escapeHtml(ui.cueSearch)}" oninput="window.appActions.setCueSearch(this.value)" placeholder="Search 24 official cues..."
+              class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-pacific-600 outline-none mb-3" />
+            <div class="divide-y divide-slate-100">
+              ${list.map(c => `<div class="py-2.5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4"><span class="font-extrabold text-pacific-700 text-sm w-32 shrink-0">${c.cue}</span><span class="text-xs sm:text-sm text-slate-700">${c.desc}</span></div>`).join('')}
+            </div>
+          </div>
+        `;
+      } else if (ui.refSubTab === 'rules') {
+        body = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs">
+              <h3 class="text-base font-extrabold text-emerald-800 mb-2">✓ Approved Toys &amp; Chews</h3>
+              <ul class="text-xs sm:text-sm text-slate-700 space-y-1.5 list-disc pl-5">
+                <li><strong>Nylabones &amp; Benebones</strong> (size-appropriate)</li>
+                <li><strong>Kongs</strong> (regular or XL)</li>
+                <li><strong>Rope &amp; Stuffed toys</strong> (supervised; remove plastic eyes; don't press squeakers to entice)</li>
+                <li><strong>Tizzy toys</strong> &amp; <strong>Sterilized beef bones</strong></li>
+              </ul>
+            </div>
+            <div class="bg-white rounded-2xl border-2 border-red-200 p-5 shadow-xs">
+              <h3 class="text-base font-extrabold text-red-700 mb-2">✕ Prohibited &amp; Never Allowed</h3>
+              <ul class="text-xs sm:text-sm text-slate-700 space-y-1.5 list-disc pl-5">
+                <li><strong>Chasing items:</strong> Balls (tennis/soccer/fetch), frisbees, sticks</li>
+                <li><strong>Unsafe chews:</strong> Rawhide, pig's feet, hooves, bully sticks, antlers, yak chews, Greenies, marrow/raw/smoked/stuffed bones, anything that splinters</li>
+                <li><strong>Lookalikes:</strong> Old shoes, socks, plastic bottles</li>
+                <li><strong>House &amp; Handling:</strong> Furniture, table/human food, kitchen prep area, on-leash street dog greetings, revolving doors, zoos/swimming, unapproved meds/supplements, aversive collars (choke/prong/e-collar), forcing a frightened pup.</li>
+              </ul>
+            </div>
+          </div>
+        `;
+      } else if (ui.refSubTab === 'body') {
+        const map = { emerald: 'bg-emerald-50 border-emerald-200 text-emerald-900', amber: 'bg-amber-50 border-amber-200 text-amber-900', yellow: 'bg-yellow-50 border-yellow-200 text-yellow-900', orange: 'bg-orange-50 border-orange-200 text-orange-900', red: 'bg-red-50 border-red-200 text-red-900' };
+        body = `
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2 bg-white p-4 rounded-2xl border border-slate-200">
+            <p class="text-xs sm:text-sm text-slate-700 font-medium">Read the whole dog (ears, eyes, mouth, tail, posture) + context.</p>
+            <a href="https://www.youtube.com/watch?v=ptgqVgtFEI4" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-xl bg-pacific-700 text-white text-xs font-bold">Watch Body Language Video ↗</a>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            ${BODY_LANGUAGE_STATES.map(b => `
+              <div class="rounded-2xl border p-4 ${map[b.color]}">
+                <h4 class="text-sm font-extrabold">${b.state}</h4>
+                <p class="text-xs mt-1.5"><strong>Signs:</strong> ${b.signs}</p>
+                <p class="text-xs mt-2 pt-2 border-t border-black/10"><strong>Action:</strong> ${b.action}</p>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else if (ui.refSubTab === 'care') {
+        body = `
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+              <h3 class="text-base font-bold text-slate-900 mb-2">6-Step Nail Trim Ladder</h3>
+              <ol class="text-xs sm:text-sm text-slate-700 space-y-1.5 list-decimal pl-5">
+                <li>Touch paw → mark &amp; treat</li>
+                <li>Hold paw gently → treat</li>
+                <li>Show clippers → treat</li>
+                <li>Touch clippers to paw/nail → treat</li>
+                <li>Clip 1 nail tip → big reward &amp; break</li>
+                <li>Build gradually across sessions (clicking on floor = too long)</li>
+              </ol>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 text-xs sm:text-sm text-slate-700">
+              <div><strong class="text-slate-900">Dental Care:</strong> Dog-safe toothpaste ONLY (never human toothpaste).</div>
+              <div class="p-3 rounded-xl bg-gold-50 border border-gold-100"><strong class="text-gold-700">Ear Care Rule:</strong> Dry facial tissues ONLY — NO liquid ear cleaning solutions unless vet-prescribed.</div>
+              <div><strong class="text-slate-900">Bathing:</strong> Gradual warm rinse, dry inside ears thoroughly.</div>
+              <div><strong class="text-slate-900">Nutrition:</strong> 3 meals/day (&lt;5 mo) → 2 meals/day (5 mo+). Limit high-value treats.</div>
+            </div>
+          </div>
+        `;
+      } else {
+        const c = household?.contacts || createDefaultContacts();
+        body = `
+          <div class="space-y-4">
+            <div class="bg-white rounded-2xl border-2 border-red-100 p-5 shadow-xs">
+              <h3 class="text-base font-extrabold text-red-700 mb-3">Emergency &amp; Program Contacts (Synced to Household)</h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs mb-4">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="font-bold text-slate-900">BC &amp; Alberta Guide Dogs HQ</p>
+                  <p class="text-slate-600">${escapeHtml(c.officeAddress)}</p>
+                  <div class="flex gap-2 mt-2">
+                    <a href="tel:${escapeHtml(c.officePhone)}" class="px-2.5 py-1 bg-pacific-700 text-white rounded-lg font-bold">Call ${escapeHtml(c.officePhone)}</a>
+                    <a href="tel:${escapeHtml(c.tollFree)}" class="px-2.5 py-1 bg-slate-200 text-slate-800 rounded-lg font-bold">Toll-Free</a>
+                  </div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="font-bold text-slate-900">Director: ${escapeHtml(c.director)}</p>
+                  <p class="text-slate-600">East Van: ${escapeHtml(c.eastVanClass)}</p>
+                  <p class="text-slate-600">Ladner: ${escapeHtml(c.ladnerClass)}</p>
+                  <a href="tel:${escapeHtml(c.directorPhone)}" class="inline-block mt-2 px-2.5 py-1 bg-pacific-700 text-white rounded-lg font-bold">Call ${escapeHtml(c.directorPhone)}</a>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                ${[
+                  ['supervisorName', 'Puppy Supervisor'],
+                  ['supervisorPhone', 'Supervisor Phone'],
+                  ['primaryVet', 'Primary Vet Clinic'],
+                  ['primaryVetPhone', 'Primary Vet Phone'],
+                  ['emergencyVet', '24-Hr Emergency Vet'],
+                  ['emergencyVetPhone', 'Emergency Vet Phone'],
+                  ['poisonControl', 'Pet Poison Control']
+                ].map(([k, lbl]) => `
+                  <div>
+                    <label class="block font-semibold text-slate-600 mb-1">${lbl}</label>
+                    <input type="text" value="${escapeHtml(c[k] || '')}" onchange="window.appActions.updateContact('${k}', this.value)"
+                      class="w-full px-3 py-2 rounded-lg border border-slate-200 focus:border-pacific-600 outline-none" />
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs overflow-x-auto">
+              <h3 class="text-base font-bold text-slate-900 mb-1">Health Triage &amp; Vet Pre-Approval</h3>
+              <p class="text-xs text-slate-500 mb-3">All non-emergency vet visits require PDM pre-approval. Go straight to Emergency Vet for life-threatening signs.</p>
+              <table class="w-full text-left text-xs border-collapse">
+                <thead><tr class="border-b border-slate-200 text-slate-500 uppercase"><th class="py-2 pr-3">Symptom</th><th class="py-2 pr-3">Contact PDM / Pre-Approval</th><th class="py-2 text-red-700">True Emergency</th></tr></thead>
+                <tbody class="divide-y divide-slate-100">
+                  <tr><td class="py-2 pr-3 font-bold">Diarrhea / Vomiting</td><td class="py-2 pr-3">1–2 mild episodes, bright &amp; drinking</td><td class="py-2 text-red-700">Repeated vomiting, blood, lethargy, toxin/foreign object</td></tr>
+                  <tr><td class="py-2 pr-3 font-bold">Limping / Lameness</td><td class="py-2 pr-3">Mild favouring; rest &amp; monitor</td><td class="py-2 text-red-700">Non-weight-bearing, swelling, crying in pain</td></tr>
+                  <tr><td class="py-2 pr-3 font-bold">Eye Discharge</td><td class="py-2 pr-3">Mild clear/white morning crust</td><td class="py-2 text-red-700">Squinting, pawing, yellow/green pus, cloudiness</td></tr>
+                  <tr><td class="py-2 pr-3 font-bold">Ear Issues</td><td class="py-2 pr-3">Head shaking, redness, dark wax, odor</td><td class="py-2 text-red-700">Severe head tilt, balance loss, swollen flap</td></tr>
+                  <tr><td class="py-2 pr-3 font-bold">Skin / Cuts</td><td class="py-2 pr-3">Minor scrape, localized itching</td><td class="py-2 text-red-700">Deep laceration, heavy bleeding, facial swelling/hives</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="space-y-4">
+          <h2 class="text-xl font-extrabold text-slate-900">Quick Reference Hub</h2>
+          <div class="flex flex-wrap gap-1.5">
+            ${subTabs.map(t => `
+              <button onclick="window.appActions.setRefSubTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${ui.refSubTab === t.id ? 'bg-pacific-700 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${t.label}</button>
+            `).join('')}
+          </div>
+          ${body}
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 5: OFFICIAL VIDEO LIBRARY
+    // -------------------------------------------------------------------------
+    function renderVideos(dog) {
+      const watched = dog.watchedVideos || {};
+      const cats = ['All', ...new Set(VIDEO_LIBRARY.map(v => v.cat))];
+      const q = ui.videoSearch.toLowerCase();
+      const filtered = VIDEO_LIBRARY.filter(v => {
+        if (ui.videoCat !== 'All' && v.cat !== ui.videoCat) return false;
+        if (ui.unwatchedOnly && watched[v.id]) return false;
+        return v.title.toLowerCase().includes(q) || v.cat.toLowerCase().includes(q);
+      });
+      const watchedCount = Object.values(watched).filter(Boolean).length;
+      const pct = Math.round((watchedCount / VIDEO_LIBRARY.length) * 100);
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-xl font-extrabold text-slate-900">Official Video Library</h2>
+                <p class="text-xs text-slate-500">All ${VIDEO_LIBRARY.length} BC &amp; Alberta Guide Dogs training videos.</p>
+              </div>
+              <span class="text-sm font-extrabold text-pacific-700">${watchedCount}/${VIDEO_LIBRARY.length} Watched (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full bg-pacific-700 rounded-full transition-all" style="width:${pct}%"></div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input type="text" value="${escapeHtml(ui.videoSearch)}" oninput="window.appActions.setVideoSearch(this.value)" placeholder="Search videos (e.g., Escalator, Settle, Curb)..."
+                class="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:border-pacific-600 outline-none" />
+              <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0">
+                <input type="checkbox" ${ui.unwatchedOnly ? 'checked' : ''} onchange="window.appActions.toggleUnwatchedOnly()" class="accent-pacific-700" />
+                Unwatched only
+              </label>
+            </div>
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+              ${cats.map(c => `
+                <button onclick="window.appActions.setVideoCat('${escapeHtml(c)}')" class="px-3 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap cursor-pointer ${ui.videoCat === c ? 'bg-pacific-700 text-white' : 'bg-slate-100 text-slate-700'}">${c}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            ${filtered.map(v => {
+              const isW = !!watched[v.id];
+              return `
+                <div class="bg-white rounded-2xl border ${isW ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'} p-4 shadow-xs flex flex-col justify-between gap-3">
+                  <div class="flex items-start gap-2.5">
+                    <input type="checkbox" ${isW ? 'checked' : ''} onchange="window.appActions.toggleVideo('${v.id}')" class="mt-1 w-4 h-4 accent-pacific-700 rounded cursor-pointer shrink-0" />
+                    <div class="min-w-0">
+                      <p class="text-[10px] font-bold uppercase text-slate-400">${v.cat}</p>
+                      <h4 class="text-sm font-bold ${isW ? 'line-through text-slate-400' : 'text-slate-900'} leading-snug">${v.title}</h4>
+                    </div>
+                  </div>
+                  <a href="${v.url}" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center gap-1.5 w-full py-2 rounded-xl text-xs font-bold transition ${isW ? 'bg-slate-100 text-slate-600' : 'bg-pacific-50 text-pacific-700 hover:bg-pacific-700 hover:text-white'}">
+                    ▶ Watch on YouTube ↗
+                  </a>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. MODALS (Add/Edit Dog, Household & Sync, Auth, Backup, Security Rules)
+    // =========================================================================
+    function openModal(html) {
+      const ov = document.getElementById('modal-overlay');
+      document.getElementById('modal-content').innerHTML = html;
+      ov.classList.remove('hidden');
+      ov.classList.add('flex');
+    }
+    function closeModal() {
+      const ov = document.getElementById('modal-overlay');
+      ov.classList.add('hidden');
+      ov.classList.remove('flex');
+    }
+    document.getElementById('modal-overlay').addEventListener('click', e => {
+      if (e.target.id === 'modal-overlay') closeModal();
+    });
+
+    function openAddDogModal() {
+      openModal(`
+        <h3 class="text-lg font-extrabold text-slate-900 mb-3">Add New Dog Profile</h3>
+        <form onsubmit="window.appActions.submitAddDog(event)" class="space-y-3 text-xs">
+          <div><label class="font-bold text-slate-600">Dog Name *</label><input name="name" required placeholder="e.g., Sunny" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold text-slate-600">Breed</label><input name="breed" value="Labrador Retriever" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="font-bold text-slate-600">Program Track</label>
+              <select name="programTrack" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200"><option>Guide Dog</option><option>Autism Support Dog</option><option>OSI-PTSD Service Dog</option></select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold text-slate-600">Placement Date</label><input type="date" name="placementDate" value="2026-12-18" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="font-bold text-slate-600">Age at Placement (wks)</label><input type="number" name="placementAgeWeeks" value="8" min="6" max="24" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+          </div>
+          <div class="flex justify-end gap-2 pt-3">
+            <button type="button" onclick="window.appActions.closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer">Cancel</button>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-pacific-700 text-white font-bold cursor-pointer">Create Dog</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function openEditDogModal() {
+      const dog = getActiveDog();
+      if (!dog) return;
+      const p = dog.profile;
+      openModal(`
+        <h3 class="text-lg font-extrabold text-slate-900 mb-3">Edit ${escapeHtml(p.name)}</h3>
+        <form onsubmit="window.appActions.submitEditDog(event)" class="space-y-3 text-xs">
+          <div><label class="font-bold text-slate-600">Dog Name *</label><input name="name" required value="${escapeHtml(p.name)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold text-slate-600">Breed</label><input name="breed" value="${escapeHtml(p.breed)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="font-bold text-slate-600">Status</label>
+              <select name="status" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200">
+                <option value="active" ${p.status === 'active' ? 'selected' : ''}>Active</option>
+                <option value="graduated" ${p.status === 'graduated' ? 'selected' : ''}>Graduated</option>
+                <option value="archived" ${p.status === 'archived' ? 'selected' : ''}>Archived</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div><label class="font-bold text-slate-600">Placement Date</label><input type="date" name="placementDate" value="${escapeHtml(p.placementDate)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+            <div><label class="font-bold text-slate-600">Date of Birth</label><input type="date" name="dob" value="${escapeHtml(p.dob)}" class="w-full mt-1 px-3 py-2 rounded-xl border border-slate-200" /></div>
+          </div>
+          <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            ${dogs.length > 1 ? `<button type="button" onclick="window.appActions.deleteActiveDog()" class="px-3 py-2 rounded-xl bg-red-50 text-red-700 font-bold cursor-pointer">Delete Dog</button>` : '<span></span>'}
+            <div class="flex gap-2">
+              <button type="button" onclick="window.appActions.closeModal()" class="px-4 py-2 rounded-xl bg-slate-100 font-bold cursor-pointer">Cancel</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-pacific-700 text-white font-bold cursor-pointer">Save Changes</button>
+            </div>
+          </div>
+        </form>
+      `);
+    }
+
+    function openSyncModal() {
+      const isAnon = !currentUser || currentUser.isAnonymous;
+      const rulesSnippet = `rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+    match /artifacts/{appId}/public/data/households/{hhId} {
+      allow read, write: if request.auth != null;
+    }
+    match /artifacts/{appId}/public/data/dogs/{dogId} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}`;
+
+      openModal(`
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-extrabold text-slate-900">Household &amp; Cloud Sync</h3>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${syncStatus === 'Synced to Cloud' ? 'bg-emerald-100 text-emerald-800' : 'bg-gold-100 text-gold-700'}">${syncStatus}</span>
+          </div>
+
+          <!-- Account Card -->
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
+            <p class="font-bold text-slate-900">${isAnon ? 'Guest Session (Synced)' : escapeHtml(currentUser.displayName || currentUser.email)}</p>
+            <p class="text-[11px] text-slate-500 break-all">User ID: ${escapeHtml(currentUser?.uid || 'None')}</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              ${isAnon ? `
+                <button onclick="window.appActions.signInGoogle()" class="px-3 py-2 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">Sign in with Google</button>
+              ` : `
+                <button onclick="window.appActions.signOutUser()" class="px-3 py-2 rounded-lg bg-red-50 text-red-700 font-bold cursor-pointer">Sign Out</button>
+              `}
+            </div>
+          </div>
+
+          <!-- Co-Raiser Sharing -->
+          ${household ? `
+            <div class="p-3.5 rounded-xl bg-pacific-50 border border-pacific-100 space-y-2.5">
+              <p class="text-xs font-extrabold text-pacific-900">Co-Raiser Sharing (Sync 2 Phones Live)</p>
+              <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-pacific-200">
+                <div>
+                  <p class="text-[10px] uppercase font-bold text-slate-400">Your Household Join Code</p>
+                  <p class="text-lg font-extrabold tracking-widest text-pacific-700">${escapeHtml(household.joinCode)}</p>
+                </div>
+                <button onclick="window.appActions.copyJoinCode()" class="px-3 py-1.5 rounded-lg bg-pacific-700 text-white text-xs font-bold cursor-pointer">Copy Code</button>
+              </div>
+              <form onsubmit="window.appActions.joinHouseholdByCode(event)" class="flex gap-2">
+                <input name="code" required maxlength="6" placeholder="Enter partner's 6-char code" class="flex-1 px-3 py-2 text-xs uppercase rounded-xl border border-slate-200 bg-white" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-gold-500 text-pacific-900 text-xs font-extrabold cursor-pointer">Join</button>
+              </form>
+            </div>
+          ` : ''}
+
+          <!-- JSON Backup -->
+          <div class="flex flex-wrap gap-2">
+            <button onclick="window.appActions.exportJSON()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer">Export JSON Backup</button>
+            <label class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 text-center cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json" onchange="window.appActions.importJSON(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Firestore Security Rules Reference -->
+          <details class="text-xs bg-slate-50 rounded-xl border border-slate-200 p-3">
+            <summary class="font-bold text-slate-700 cursor-pointer">View Production Firestore Security Rules</summary>
+            <pre class="mt-2 p-2.5 bg-slate-900 text-emerald-300 rounded-lg overflow-x-auto text-[10px]">${escapeHtml(rulesSnippet)}</pre>
+          </details>
+
+          <div class="flex justify-end">
+            <button onclick="window.appActions.closeModal()" class="px-4 py-2 rounded-xl bg-pacific-700 text-white text-xs font-bold cursor-pointer">Done</button>
+          </div>
+        </div>
+      `);
+    }
+
+    // =========================================================================
+    // 8. EXPOSED WINDOW ACTIONS
+    // =========================================================================
+    window.appActions = {
+      switchTab: (id) => { ui.activeTab = id; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+      selectDog: async (id) => {
+        activeDogId = id;
+        renderAll();
+        if (currentUser && household) {
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'household'), { householdId: household.id, activeDogId: id });
+        }
+      },
+      openAddDogModal,
+      openEditDogModal,
+      openSyncModal,
+      closeModal,
+      submitAddDog: async (e) => {
+        e.preventDefault();
+        if (!household || !currentUser) return;
+        const fd = new FormData(e.target);
+        const newDog = createDefaultDog(household.id, {
+          name: fd.get('name'),
+          breed: fd.get('breed'),
+          programTrack: fd.get('programTrack'),
+          placementDate: fd.get('placementDate'),
+          placementAgeWeeks: fd.get('placementAgeWeeks')
+        });
+        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', newDog.id), newDog);
+        activeDogId = newDog.id;
+        closeModal();
+        showToast(`${newDog.profile.name} added!`);
+      },
+      submitEditDog: async (e) => {
+        e.preventDefault();
+        const dog = getActiveDog();
+        if (!dog) return;
+        const fd = new FormData(e.target);
+        const updatedProfile = {
+          ...dog.profile,
+          name: fd.get('name'),
+          breed: fd.get('breed'),
+          status: fd.get('status'),
+          placementDate: fd.get('placementDate'),
+          dob: fd.get('dob')
+        };
+        await saveDogPatch(dog.id, { profile: updatedProfile });
+        closeModal();
+        showToast('Profile updated!');
+      },
+      deleteActiveDog: async () => {
+        const dog = getActiveDog();
+        if (!dog || dogs.length <= 1) return;
+        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', dog.id));
+        closeModal();
+        showToast('Dog profile removed', 'info');
+      },
+      setPottyType: (t) => { ui.pottyType = t; renderAll(); },
+      setPottySurface: (s) => { ui.pottySurface = s; renderAll(); },
+      logPotty: async () => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const logs = [{ time: new Date().toISOString(), type: ui.pottyType, surface: ui.pottySurface }, ...(dog.quotas?.pottyLogs || [])].slice(0, 30);
+        await saveDogPatch(dog.id, { quotas: { ...dog.quotas, pottyLogs: logs } });
+        showToast(`Logged ${ui.pottyType} on ${ui.pottySurface}`);
+      },
+      toggleStage: (id) => { ui.openStages[id] = !ui.openStages[id]; renderAll(); },
+      toggleAllStages: (open) => { CURRICULUM_STAGES.forEach(s => ui.openStages[s.id] = open); renderAll(); },
+      toggleTask: async (taskId) => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const next = { ...(dog.curriculumProgress || {}), [taskId]: !dog.curriculumProgress?.[taskId] };
+        await saveDogPatch(dog.id, { curriculumProgress: next });
+      },
+      setSchedulePhase: (p) => { ui.schedulePhase = p; renderAll(); },
+      adjustQuota: async (group, key, delta) => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const cur = dog.quotas?.[group]?.[key] || 0;
+        const nextQuotas = { ...dog.quotas, [group]: { ...(dog.quotas?.[group] || {}), [key]: Math.max(0, cur + delta) } };
+        await saveDogPatch(dog.id, { quotas: nextQuotas });
+      },
+      resetQuota: async (group) => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const empty = group === 'daily' ? { walks: 0, training: 0, play: 0 } : group === 'weekly' ? { outings: 0, offleash: 0, alone: 0, mall: 0 } : { obedience: 0, pdm: 0, transit: 0, downtown: 0, unique: 0 };
+        await saveDogPatch(dog.id, { quotas: { ...dog.quotas, [group]: empty } });
+        showToast(`Reset ${group} quotas`);
+      },
+      nextGame: () => { ui.gameIdx++; renderAll(); },
+      toggleHealthDraft: (idx) => { ui.healthDraft[idx] = !ui.healthDraft[idx]; },
+      logHealthCheck: async () => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const count = Object.values(ui.healthDraft).filter(Boolean).length;
+        const nextChecks = [{ date: new Date().toISOString(), checkedCount: count || 7 }, ...(dog.healthChecks || [])].slice(0, 20);
+        ui.healthDraft = {};
+        await saveDogPatch(dog.id, { healthChecks: nextChecks });
+        showToast('7-Point Health Check logged!');
+      },
+      downloadICS,
+      setRefSubTab: (id) => { ui.refSubTab = id; renderAll(); },
+      setCueSearch: (val) => { ui.cueSearch = val; renderAll(); },
+      updateContact: async (k, val) => {
+        if (!household) return;
+        await saveHouseholdPatch({ contacts: { ...(household.contacts || createDefaultContacts()), [k]: val } });
+        showToast('Contact saved to household');
+      },
+      setVideoSearch: (val) => { ui.videoSearch = val; renderAll(); },
+      setVideoCat: (cat) => { ui.videoCat = cat; renderAll(); },
+      toggleUnwatchedOnly: () => { ui.unwatchedOnly = !ui.unwatchedOnly; renderAll(); },
+      toggleVideo: async (vid) => {
+        const dog = getActiveDog();
+        if (!dog) return;
+        const next = { ...(dog.watchedVideos || {}), [vid]: !dog.watchedVideos?.[vid] };
+        await saveDogPatch(dog.id, { watchedVideos: next });
+      },
+      copyJoinCode: () => { if (household?.joinCode) copyText(household.joinCode, 'Join Code copied!'); },
+      joinHouseholdByCode: async (e) => {
+        e.preventDefault();
+        if (!currentUser) return;
+        const code = new FormData(e.target).get('code').trim().toUpperCase();
+        // Fetch households and match in JS (RULE 2 compliant)
+        const unsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'households'), async (snap) => {
+          unsub();
+          let found = null;
+          snap.forEach(d => { if (d.data().joinCode === code) found = { id: d.id, ...d.data() }; });
+          if (!found) { showToast('Join code not found', 'error'); return; }
+          const members = Array.from(new Set([...(found.members || []), currentUser.uid]));
+          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', found.id), { members });
+          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'household'), { householdId: found.id });
+          closeModal();
+          showToast('Joined household! Syncing...');
+          attachHouseholdListeners(currentUser);
+        }, () => showToast('Could not verify join code', 'error'));
+      },
+      signInGoogle: async () => {
+        try {
+          await signInWithPopup(auth, new GoogleAuthProvider());
+          closeModal();
+          showToast('Signed in with Google!');
+        } catch (err) {
+          showToast('Google sign-in unavailable in preview iframe', 'info');
+        }
+      },
+      signOutUser: async () => {
+        await signOut(auth);
+        closeModal();
+        showToast('Signed out', 'info');
+      },
+      exportJSON: () => {
+        const payload = { household, dogs, exportedAt: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `puppy-raiser-household-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('JSON backup downloaded!');
+      },
+      importJSON: (e) => {
+        const file = e.target.files[0];
+        if (!file || !household) return;
+        const r = new FileReader();
+        r.onload = async (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (Array.isArray(parsed.dogs)) {
+              for (const d of parsed.dogs) {
+                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', d.id), { ...d, householdId: household.id });
+              }
+              closeModal();
+              showToast('Backup imported to Cloud!');
+            }
+          } catch { showToast('Invalid JSON file', 'error'); }
+        };
+        r.readAsText(file);
+      }
+    };
+
+    // Start!
+    initAuthAndSync();
+  </script>
+</body>
+</html>
