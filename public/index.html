@@ -1187,7 +1187,7 @@
     function renderHeader() {
       const box = document.getElementById('header-controls');
       const activeDog = getActiveDog();
-      const syncDot = syncStatus === 'Synced to Cloud' ? 'bg-emerald-400' : syncStatus === 'Syncing...' ? 'bg-gold-500 animate-pulse' : 'bg-red-400';
+      const syncDot = syncStatus === 'Synced to Cloud' ? 'bg-emerald-400' : syncStatus === 'Syncing...' ? 'bg-gold-500 animate-pulse' : syncStatus === 'Local only' ? 'bg-slate-300' : 'bg-red-400';
 
       box.innerHTML = `
         <div class="relative flex items-center gap-1.5">
