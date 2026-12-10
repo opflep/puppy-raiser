@@ -7,7 +7,7 @@
   "scripts": {
     "serve": "python3 -m http.server 8090 --directory public",
     "emulators": "firebase emulators:start --only auth,firestore --project demo-puppy-raiser",
-    "test:rules": "firebase emulators:exec --only firestore --project demo-puppy-raiser \"node --test tests/\"",
+    "test:rules": "firebase emulators:exec --only firestore --project demo-puppy-raiser \"node --test tests/firestore.rules.test.mjs\"",
     "deploy:rules": "firebase deploy --only firestore:rules",
     "deploy": "firebase deploy --only firestore:rules,hosting"
   },
