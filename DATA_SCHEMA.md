@@ -1,104 +1,89 @@
 # Data Schema & Persistence Contract
 
-The app uses a **Household-first** schema so two or more co-raisers can collaborate on unlimited dog profiles in real time while isolating each household's data.
+This describes what `public/index.html` actually reads and writes (v1.1). `firestore.rules` enforces the same layout — change both together, and add a non-destructive migration if you rename fields.
 
-## 1. Cloud Firestore Collections
+## 1. Cloud Firestore
+
+```text
+users/{uid}                              private pointer for one signed-in user
+households/{householdId}                 one co-raising household (members only)
+households/{householdId}/dogs/{dogId}    one puppy profile (members only)
+joinCodes/{CODE}                         6-char code -> household lookup (get-by-code only)
+```
+
+### `users/{uid}`
+```json
+{ "householdId": "hh_3f9c1a7b2d4e6f80", "activeDogId": "dog_1a2b3c4d" }
+```
 
 ### `households/{householdId}`
-Top-level tenant container.
-
 ```json
 {
-  "name": "Burnaby Puppy Household",
+  "id": "hh_3f9c1a7b2d4e6f80",
+  "name": "My Puppy Household",
+  "ownerUid": "uid_1",
+  "members": ["uid_1", "uid_2"],
+  "memberEmails": ["raiser@example.com", "Guest"],
   "joinCode": "LAB26A",
-  "ownerUid": "firebase_uid_1",
-  "members": ["firebase_uid_1", "firebase_uid_2"],
-  "activeDogId": "dog_001",
-  "createdAt": "2026-12-10T22:00:00Z",
-  "updatedAt": "2026-12-10T22:30:00Z"
+  "joinCodeExpiresAt": "<Timestamp, 7 days after issue>",
+  "joinedWithCode": "LAB26A",
+  "createdAt": "2026-12-10T22:00:00.000Z",
+  "updatedAt": "2026-12-10T22:30:00.000Z",
+  "contacts": {
+    "supervisorName": "", "supervisorPhone": "", "supervisorEmail": "",
+    "officeAddress": "", "officePhone": "", "tollFree": "",
+    "director": "", "directorPhone": "", "eastVanClass": "", "ladnerClass": "",
+    "primaryVet": "", "primaryVetPhone": "", "emergencyVet": "", "emergencyVetPhone": "",
+    "poisonControl": ""
+  }
 }
 ```
+Rules: only members can read it; members can edit anything except `id` and `ownerUid`; max 6 members; only the owner can delete. A non-member can only append their own UID (plus `memberEmails`, `joinedWithCode`, `updatedAt`) and only when `joinedWithCode` names a live join code for this household.
 
-### `joinCodes/{joinCode}` *(Recommended Security Enhancement)*
-Lightweight lookup document so a second user can resolve a 6-character code without needing list/query access to the `households` collection.
-
+### `joinCodes/{CODE}`
 ```json
-{
-  "householdId": "hh_abc123",
-  "createdBy": "firebase_uid_1",
-  "createdAt": "2026-12-10T22:00:00Z",
-  "expiresAt": "2026-12-17T22:00:00Z"
-}
+{ "householdId": "hh_...", "createdBy": "uid_1", "createdAt": "<Timestamp>", "expiresAt": "<Timestamp>" }
 ```
+Anyone signed in may `get` one by its exact code; listing is denied. Only members of the household can create, rotate or delete its codes, and `expiresAt` may be at most 8 days out. The app issues codes valid for 7 days and has a **New code** button.
 
 ### `households/{householdId}/dogs/{dogId}`
-Each dog profile is self-contained inside the household subcollection.
-
 ```json
 {
+  "id": "dog_1a2b3c4d",
+  "householdId": "hh_...",
+  "createdAt": "2026-12-10T22:00:00.000Z",
   "profile": {
-    "id": "dog_001",
-    "name": "Puppy",
-    "breed": "Labrador Retriever",
-    "litter": "Seppy / Alexa",
-    "dob": "2026-10-23",
-    "placementDate": "2026-12-18",
-    "phaseOverride": "auto",
-    "archived": false
+    "name": "Puppy #1", "breed": "Labrador Retriever", "sex": "TBD",
+    "dob": "2026-10-23", "placementDate": "2026-12-18", "placementAgeWeeks": 8,
+    "programTrack": "Guide Dog | Autism Support Dog | OSI-PTSD Service Dog",
+    "status": "active | graduated | archived"
   },
-  "curriculum": {
-    "completedTaskIds": ["pre_1", "pre_2", "w1_1"]
+  "curriculumProgress": { "s1-1": true, "fc1-3": false },
+  "quotas": {
+    "daily":   { "walks": 0, "training": 0, "play": 0 },
+    "weekly":  { "outings": 0, "offleash": 0, "alone": 0, "mall": 0 },
+    "monthly": { "obedience": 0, "pdm": 0, "transit": 0, "downtown": 0, "unique": 0 },
+    "pottyLogs": [ { "time": "2026-12-18T15:30:00.000Z", "type": "Pee | Poop | Both", "surface": "Grass | Concrete | Gravel | Turf" } ]
   },
-  "activity": {
-    "dailyDate": "2026-12-18",
-    "dailyQuotas": {
-      "trainingSessions": 2,
-      "socializationOutings": 1,
-      "bodyHandling": 1
-    },
-    "weeklyKey": "2026-W51",
-    "weeklyQuotas": {
-      "foundationClass": 1,
-      "healthCheck": 1
-    }
-  },
-  "pottyLogs": [
-    {
-      "id": "log_1797619200",
-      "timestamp": "2026-12-18T15:30:00Z",
-      "type": "pee",
-      "location": "outside",
-      "note": "After nap, used Get Busy cue"
-    }
-  ],
-  "healthChecks": [
-    {
-      "id": "hc_1797619200",
-      "date": "2026-12-18",
-      "eyes": true,
-      "ears": true,
-      "teethGums": true,
-      "coatSkin": true,
-      "pawsNails": true,
-      "weightBody": true,
-      "tailRear": true,
-      "notes": "All clear"
-    }
-  ],
-  "watchedVideos": ["wNLwI8txS_s", "Nr_bq0ZliHw"],
-  "contacts": [
-    {
-      "role": "Puppy Raising Supervisor",
-      "name": "John Ma",
-      "phone": "236-558-7275",
-      "email": "john.ma@bcandalbertaguidedogs.com"
-    }
-  ],
-  "updatedAt": "2026-12-18T16:00:00Z"
+  "healthChecks": [ { "date": "2026-12-18T16:00:00.000Z", "checkedCount": 7 } ],
+  "watchedVideos": { "v12": true },
+  "notes": ""
 }
 ```
+`id` and `householdId` must match the document path (enforced by rules). `pottyLogs` keeps the latest 30, `healthChecks` the latest 20.
 
-## 2. Local Fallback (`localStorage`) & JSON Backup
-- When offline or unauthenticated, state is mirrored in `localStorage` so the app opens instantly on mobile.
-- **Export/Import JSON** serializes the full household + dogs object with a `schemaVersion` field (e.g., `schemaVersion: 1`).
-- **Agent Note**: Always inspect the exact key names currently used in `puppy-raiser-companion.html` before modifying persistence, and write a non-destructive migration helper if renaming fields.
+## 2. Local mode (`localStorage`)
+
+When no Firebase config is present, the whole state is kept under the key `puppyRaiser.local.v1`:
+
+```json
+{ "schemaVersion": 1, "household": { "...": "as above, no members" }, "dogs": [ "...dog objects..." ], "activeDogId": "dog_..." }
+```
+
+In cloud mode, Firestore's own persistent offline cache (IndexedDB) is used instead.
+
+## 3. JSON backup
+
+**Export** writes `{ "schemaVersion": 1, "household": {...}, "dogs": [...], "exportedAt": "..." }`.
+
+**Import** reads `dogs` only (max 20). Each dog is rebuilt field-by-field from the shape above: unknown fields are dropped, strings are length-capped, dates/enums are validated, and every imported dog gets a **new ID** in the current household. An import never overwrites an existing profile.

@@ -9,7 +9,9 @@
   <meta name="theme-color" content="#0f3d56" />
   <title>Puppy Raiser Companion — BC &amp; Alberta Guide Dogs</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d56'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='42' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='16' r='6' fill='%23f59e0b'/%3E%3Cpath d='M32 52c-10 0-16-6-16-14 0-6 4-11 9-13 2-1 5-2 7-2s5 1 7 2c5 2 9 7 9 13 0 8-6 14-16 14z' fill='%23ffffff'/%3E%3C/svg%3E" />
-  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230f3d56'/%3E%3Ccircle cx='22' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='42' cy='22' r='6' fill='%23f59e0b'/%3E%3Ccircle cx='32' cy='16' r='6' fill='%23f59e0b'/%3E%3Cpath d='M32 52c-10 0-16-6-16-14 0-6 4-11 9-13 2-1 5-2 7-2s5 1 7 2c5 2 9 7 9 13 0 8-6 14-16 14z' fill='%23ffffff'/%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -122,52 +124,72 @@
   </footer>
 
   <!-- Firebase + App Logic -->
+  <script src="firebase-config.js"></script>
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import {
       getAuth,
+      connectAuthEmulator,
       signInAnonymously,
-      signInWithCustomToken,
       onAuthStateChanged,
       GoogleAuthProvider,
       signInWithPopup,
-      signInWithEmailAndPassword,
-      createUserWithEmailAndPassword,
+      signInWithRedirect,
+      signInWithCredential,
+      linkWithPopup,
+      linkWithRedirect,
+      getRedirectResult,
       signOut
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
-      getFirestore,
+      initializeFirestore,
+      connectFirestoreEmulator,
+      persistentLocalCache,
+      persistentMultipleTabManager,
       doc,
       getDoc,
+      getDocs,
       setDoc,
       updateDoc,
       deleteDoc,
       onSnapshot,
-      collection
+      collection,
+      arrayUnion,
+      Timestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // =========================================================================
     // 1. FIREBASE INITIALIZATION
     // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'puppy-raiser-companion';
-    const firebaseConfig = typeof __firebase_config !== 'undefined'
-      ? JSON.parse(__firebase_config)
-      : {
-          // Self-hosting placeholder: replace with your Firebase project config if deploying outside Canvas
-          apiKey: "YOUR_API_KEY",
-          authDomain: "YOUR_PROJECT.firebaseapp.com",
-          projectId: "YOUR_PROJECT_ID"
-        };
+    // Config lives in firebase-config.js (window.PUPPY_FIREBASE_CONFIG).
+    // With no apiKey/projectId the app runs in LOCAL MODE: data is kept in this
+    // browser's localStorage only, with no sign-in and no co-raiser sync.
+    const firebaseConfig = window.PUPPY_FIREBASE_CONFIG || {};
+    const cloudConfigured = Boolean(
+      firebaseConfig.apiKey && firebaseConfig.projectId &&
+      !/^YOUR_/i.test(firebaseConfig.apiKey) && !/^YOUR_/i.test(firebaseConfig.projectId)
+    );
+    const useEmulators = cloudConfigured && ['localhost', '127.0.0.1'].includes(location.hostname)
+      && new URLSearchParams(location.search).has('emulator');
 
     let app, auth, db;
     let firebaseReady = false;
-    try {
-      app = initializeApp(firebaseConfig);
-      auth = getAuth(app);
-      db = getFirestore(app);
-      firebaseReady = true;
-    } catch (err) {
-      console.error("Firebase init error:", err);
+    if (cloudConfigured) {
+      try {
+        app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = initializeFirestore(app, useEmulators ? {} : {
+          // Offline-first: cached data opens instantly and writes queue while offline.
+          localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+        });
+        if (useEmulators) {
+          connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
+          connectFirestoreEmulator(db, '127.0.0.1', 8085);
+        }
+        firebaseReady = true;
+      } catch (err) {
+        console.error("Firebase init error:", err);
+      }
     }
 
     // =========================================================================
@@ -205,6 +227,20 @@
           { id: 's2-6', title: 'Gentle body, paw & mouth/gums handling', detail: 'Pair calm touch with kibble daily to build cooperative care habits.', videoUrl: 'https://youtu.be/-tGSNXnb8xU', videoLabel: 'Body Handling' },
           { id: 's2-7', title: 'Short car rides & brief alone time', detail: 'Around the block with a stuffed Kong; 5–10 min alone in YES space (build up to max 4 hrs).', videoUrl: 'https://youtu.be/mMKJ2Nlp5OY', videoLabel: 'In the Car' },
           { id: 's2-8', title: 'Bedside night setup & fade night outings', detail: 'Boring potty trips only; after 3–4 nights begin fading unnecessary night outings.' }
+        ]
+      },
+      {
+        id: 'sfc', title: 'Foundation Classes 1–3 (Zoom)', badge: 'Dec 2026',
+        summary: '10 Foundation Classes: 3 online (Zoom) then 7 consecutive weekly in-person, then bi-weekly classes plus a monthly supervisor check-in. Seppy & Alexa litters: FC1 Thu Dec 10 · FC2 Thu Dec 17 (2:45 PM BC) · FC3 Wed Dec 23 (2:00 PM BC).',
+        items: [
+          { id: 'fc-prep', title: 'Class prep checklist (every class)', detail: 'Training jacket on, treat pouch full of kibble, leash, tug toy. For Zoom: camera at a waist-down view when standing, with the puppy clearly visible in an open space to walk/work. Keep your personal Zoom link in your own notes, not in shared docs.' },
+          { id: 'fc1-1', title: 'FC1: Treat Delivery', detail: 'Mark "Yes" → treat → eyes → thighs → open-hand delivery.', videoUrl: 'https://youtu.be/HF2x-3UNwzQ', videoLabel: 'Treat Delivery' },
+          { id: 'fc1-2', title: 'FC1: Emergency Lure', detail: 'Redirect your puppy safely in urgent situations.', videoUrl: 'https://youtu.be/3JZfpUk5VsU', videoLabel: 'Emergency Lure' },
+          { id: 'fc1-3', title: 'FC1: "I Spy" Body Handling', detail: 'Cooperative care game for gentle touch and handling.', videoUrl: 'https://youtu.be/mYZGog9h0hk', videoLabel: 'I Spy' },
+          { id: 'fc1-4', title: 'FC1: "Be a Tree"', detail: 'Stay calm and still when your puppy is bitey or jumpy.', videoUrl: 'https://youtu.be/Tjl0BC41yvQ', videoLabel: 'Be a Tree' },
+          { id: 'fc1-5', title: 'FC1: Backtie Greetings', detail: 'Practise calm greetings with a backtie. Household rule: everyone moves slowly, speaks calmly, and disengages if the puppy jumps up, bites or barks.', videoUrl: 'https://youtu.be/zgqKJsG83pw', videoLabel: 'Backtie Greetings' },
+          { id: 'fc1-6', title: 'FC1: "Follow Me" indoors', detail: 'Indoor engagement and following practice.', videoUrl: 'https://youtu.be/AiFFW55BuXc', videoLabel: 'Follow Me' },
+          { id: 'fc1-7', title: 'FC1: Sit', detail: 'Foundational sit cue.', videoUrl: 'https://youtu.be/dYKr5jzG5hY', videoLabel: 'Sit' }
         ]
       },
       {
@@ -457,7 +493,11 @@
       { id: 'v113', cat: 'Play & Miscellaneous', title: 'Head-Turn', url: 'https://youtu.be/Tr647h7fKzI' },
       { id: 'v114', cat: 'Play & Miscellaneous', title: 'Emergency Lure', url: 'https://youtu.be/3JZfpUk5VsU' },
       { id: 'v115', cat: 'Play & Miscellaneous', title: 'Working Through Fear', url: 'https://youtu.be/GhLVgbR2L6o' },
-      { id: 'v116', cat: 'Play & Miscellaneous', title: 'Distance Commands', url: 'https://youtu.be/LqzM3Lihy_Y' }
+      { id: 'v116', cat: 'Play & Miscellaneous', title: 'Distance Commands', url: 'https://youtu.be/LqzM3Lihy_Y' },
+      { id: 'v117', cat: 'Core Foundations & Positions', title: 'Treat Delivery (Foundation Class 1)', url: 'https://youtu.be/HF2x-3UNwzQ' },
+      { id: 'v118', cat: 'House Manners, Settling & Handling', title: '"I Spy" Body Handling (Foundation Class 1)', url: 'https://youtu.be/mYZGog9h0hk' },
+      { id: 'v119', cat: 'House Manners, Settling & Handling', title: '"Be a Tree" (Foundation Class 1)', url: 'https://youtu.be/Tjl0BC41yvQ' },
+      { id: 'v120', cat: 'Core Foundations & Positions', title: 'Sit (Foundation Class 1)', url: 'https://youtu.be/dYKr5jzG5hY' }
     ];
 
     // =========================================================================
@@ -476,7 +516,7 @@
       activeTab: 'dashboard',
       refSubTab: 'cues',
       schedulePhase: 'auto', // 'auto' | 'observer' | 'participant'
-      openStages: { s1: true, s2: true },
+      openStages: { s1: true, s2: true, sfc: true },
       cueSearch: '',
       videoSearch: '',
       videoCat: 'All',
@@ -542,44 +582,101 @@
     }
 
     function generateJoinCode() {
+      // 32-symbol alphabet (no 0/O/1/I) so 256 % 32 === 0 and the pick is unbiased.
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
+      const bytes = crypto.getRandomValues(new Uint8Array(6));
+      return Array.from(bytes, b => chars[b % chars.length]).join('');
     }
+
+    const JOIN_CODE_TTL_DAYS = 7;
 
     function getActiveDog() {
       return dogs.find(d => d.id === activeDogId) || dogs[0] || null;
     }
 
+    function userError(message) {
+      const err = new Error(message);
+      err.userMessage = message;
+      return err;
+    }
+
     // =========================================================================
-    // 4. FIRESTORE SYNC ENGINE (STRICT RULES 1, 2, 3)
+    // 4. PERSISTENCE ENGINE
+    //    Cloud mode : Firestore, paths below must match firestore.rules
+    //    Local mode : localStorage only (no Firebase config present)
     // =========================================================================
+    const householdRef = (hhId) => doc(db, 'households', hhId);
+    const dogsCol = (hhId) => collection(db, 'households', hhId, 'dogs');
+    const dogRef = (hhId, dogId) => doc(db, 'households', hhId, 'dogs', dogId);
+    const userRef = (uid) => doc(db, 'users', uid);
+    const joinCodeRef = (code) => doc(db, 'joinCodes', code);
+    const isCloud = () => firebaseReady;
+
+    // ---- Local mode --------------------------------------------------------
+    const LOCAL_KEY = 'puppyRaiser.local.v1';
+
+    function persistLocal() {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ schemaVersion: 1, household, dogs, activeDogId }));
+      } catch (err) {
+        console.error('Local save failed:', err);
+        showToast('Could not save on this device (storage full?)', 'error');
+      }
+    }
+
+    function initLocalMode() {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch { saved = null; }
+      if (saved && saved.household && Array.isArray(saved.dogs)) {
+        household = saved.household;
+        dogs = saved.dogs;
+        activeDogId = saved.activeDogId || dogs[0]?.id || null;
+      } else {
+        const hhId = 'hh_local';
+        household = { id: hhId, name: 'My Puppy Household', members: [], createdAt: new Date().toISOString(), contacts: createDefaultContacts() };
+        const firstDog = createDefaultDog(hhId);
+        dogs = [firstDog];
+        activeDogId = firstDog.id;
+        persistLocal();
+      }
+      syncStatus = 'Local only';
+      renderAll();
+    }
+
+    // ---- Cloud mode: auth ----------------------------------------------------
     async function initAuthAndSync() {
       if (!firebaseReady) {
-        syncStatus = 'Offline';
-        renderAll();
+        initLocalMode();
         return;
       }
 
-      try {
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
+      await handleRedirectResult();
+      // Wait for the persisted session BEFORE deciding to create a guest account,
+      // otherwise a returning Google user would be replaced by a new anonymous user.
+      await auth.authStateReady();
+      if (!auth.currentUser) {
+        try {
           await signInAnonymously(auth);
+        } catch (err) {
+          console.error("Initial auth error:", err);
+          syncStatus = 'Offline';
+          renderAll();
         }
-      } catch (err) {
-        console.error("Initial auth error:", err);
-        syncStatus = 'Offline';
-        renderAll();
       }
 
       onAuthStateChanged(auth, async (user) => {
+        const prevUid = currentUser?.uid;
         currentUser = user;
         if (!user) {
+          detachListeners();
+          household = null;
+          dogs = [];
+          activeDogId = null;
           syncStatus = 'Signed Out';
-          if (unsubHousehold) unsubHousehold();
-          if (unsubDogs) unsubDogs();
+          renderAll();
+          return;
+        }
+        if (user.uid === prevUid && household) {
           renderAll();
           return;
         }
@@ -587,43 +684,113 @@
       });
     }
 
+    async function handleRedirectResult() {
+      try {
+        const res = await getRedirectResult(auth);
+        if (res?.user) {
+          showToast('Signed in with Google!');
+          recordMemberEmail(res.user);
+        }
+      } catch (err) {
+        try { await handleCredentialInUse(err); }
+        catch (e) { console.error('Redirect sign-in error:', e); showToast('Google sign-in failed', 'error'); }
+      }
+    }
+
+    // Linking a guest to a Google account that already has its own data.
+    async function handleCredentialInUse(err) {
+      if (err?.code === 'auth/credential-already-in-use' || err?.code === 'auth/email-already-in-use') {
+        const cred = GoogleAuthProvider.credentialFromError(err);
+        if (cred && confirm('That Google account already has its own Puppy Raiser household.\n\nSwitch to it? The guest data on this device will no longer be shown.')) {
+          await signInWithCredential(auth, cred);
+          showToast('Switched to your Google account');
+        }
+        return;
+      }
+      throw err;
+    }
+
+    function recordMemberEmail(user) {
+      if (!household || !user?.email || (household.memberEmails || []).includes(user.email)) return;
+      saveHouseholdPatch({ memberEmails: arrayUnion(user.email) });
+    }
+
+    // ---- Cloud mode: household bootstrap & listeners -----------------------
+    function detachListeners() {
+      if (unsubHousehold) unsubHousehold();
+      if (unsubDogs) unsubDogs();
+      unsubHousehold = null;
+      unsubDogs = null;
+    }
+
+    async function issueJoinCode(householdId, uid, oldCode) {
+      const expiresAt = Timestamp.fromMillis(Date.now() + JOIN_CODE_TTL_DAYS * 86400000);
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = generateJoinCode();
+        try {
+          await setDoc(joinCodeRef(code), { householdId, createdBy: uid, createdAt: Timestamp.now(), expiresAt });
+        } catch (err) {
+          if (err.code === 'permission-denied') continue; // code already belongs to another household
+          throw err;
+        }
+        await updateDoc(householdRef(householdId), { joinCode: code, joinCodeExpiresAt: expiresAt, updatedAt: new Date().toISOString() });
+        if (oldCode && oldCode !== code) {
+          try { await deleteDoc(joinCodeRef(oldCode)); } catch (e) { console.warn('Old join code cleanup failed', e); }
+        }
+        return code;
+      }
+      throw userError('Could not create a join code — try again');
+    }
+
+    async function createHouseholdFor(user) {
+      const householdId = 'hh_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+      const now = new Date().toISOString();
+      await setDoc(householdRef(householdId), {
+        id: householdId,
+        name: user.displayName ? `${user.displayName}'s Household` : 'My Puppy Household',
+        ownerUid: user.uid,
+        members: [user.uid],
+        memberEmails: [user.email || 'Guest'],
+        joinCode: null,
+        joinCodeExpiresAt: null,
+        createdAt: now,
+        updatedAt: now,
+        contacts: createDefaultContacts()
+      });
+      await issueJoinCode(householdId, user.uid);
+      const firstDog = createDefaultDog(householdId);
+      await setDoc(dogRef(householdId, firstDog.id), firstDog);
+      await setDoc(userRef(user.uid), { householdId, activeDogId: firstDog.id });
+      activeDogId = firstDog.id;
+      return householdId;
+    }
+
     async function attachHouseholdListeners(user) {
       if (!user) return;
       syncStatus = 'Syncing...';
-      renderHeader();
+      detachListeners();
+      household = null;
+      dogs = [];
+      renderAll();
 
       try {
-        const userSettingsRef = doc(db, 'artifacts', appId, 'users', user.uid, 'settings', 'household');
-        const snap = await getDoc(userSettingsRef);
+        const snap = await getDoc(userRef(user.uid));
         let householdId = snap.exists() ? snap.data().householdId : null;
-        if (snap.exists() && snap.data().activeDogId) {
-          activeDogId = snap.data().activeDogId;
+        if (snap.exists() && snap.data().activeDogId) activeDogId = snap.data().activeDogId;
+
+        if (householdId) {
+          // Still a member? (household may have been deleted or this user removed)
+          try {
+            const h = await getDoc(householdRef(householdId));
+            if (!h.exists()) householdId = null;
+          } catch (err) {
+            if (err.code === 'permission-denied') householdId = null;
+            else throw err;
+          }
         }
+        if (!householdId) householdId = await createHouseholdFor(user);
 
-        if (!householdId) {
-          // Create new Household + Default Puppy #1
-          householdId = 'hh_' + crypto.randomUUID().slice(0, 10);
-          const newHousehold = {
-            id: householdId,
-            name: (user.displayName ? `${user.displayName}'s Household` : 'My Puppy Household'),
-            joinCode: generateJoinCode(),
-            members: [user.uid],
-            memberEmails: user.email ? [user.email] : ['Guest'],
-            createdAt: new Date().toISOString(),
-            contacts: createDefaultContacts()
-          };
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', householdId), newHousehold);
-
-          const firstDog = createDefaultDog(householdId);
-          await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', firstDog.id), firstDog);
-          activeDogId = firstDog.id;
-          await setDoc(userSettingsRef, { householdId, activeDogId });
-        }
-
-        // Subscribe to Household
-        if (unsubHousehold) unsubHousehold();
-        unsubHousehold = onSnapshot(
-          doc(db, 'artifacts', appId, 'public', 'data', 'households', householdId),
+        unsubHousehold = onSnapshot(householdRef(householdId),
           (docSnap) => {
             if (docSnap.exists()) {
               household = { id: docSnap.id, ...docSnap.data() };
@@ -638,18 +805,10 @@
           }
         );
 
-        // Subscribe to Dogs (Simple collection query - RULE 2 compliant, filtered in JS)
-        if (unsubDogs) unsubDogs();
-        unsubDogs = onSnapshot(
-          collection(db, 'artifacts', appId, 'public', 'data', 'dogs'),
+        unsubDogs = onSnapshot(dogsCol(householdId),
           (querySnap) => {
             const list = [];
-            querySnap.forEach(d => {
-              const data = d.data();
-              if (data.householdId === householdId) {
-                list.push({ id: d.id, ...data });
-              }
-            });
+            querySnap.forEach(d => list.push({ ...d.data(), id: d.id }));
             list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
             dogs = list;
             if (!activeDogId || !dogs.some(d => d.id === activeDogId)) {
@@ -672,34 +831,172 @@
       }
     }
 
-    async function saveDogPatch(dogId, patch) {
-      if (!currentUser || !dogId) return;
+    async function joinHouseholdWithCode(code) {
+      if (!/^[A-Z0-9]{6}$/.test(code)) throw userError('Join codes are 6 letters/numbers');
+      const snap = await getDoc(joinCodeRef(code));
+      if (!snap.exists()) throw userError('Join code not found');
+      const jc = snap.data();
+      if (jc.expiresAt && jc.expiresAt.toMillis() < Date.now()) {
+        throw userError('That join code has expired — ask your co-raiser to tap "New code"');
+      }
+      if (household && jc.householdId === household.id) throw userError("That's your own household's code");
+
+      const old = household;
+      const soleMember = old && (old.members || []).length === 1 && old.members[0] === currentUser.uid;
+      const warning = soleMember
+        ? "Join your co-raiser's household?\n\nThis account will switch to their shared puppy profiles, and the puppy profiles in your current household will be deleted."
+        : "Join your co-raiser's household?\n\nThis account will switch to their shared puppy profiles.";
+      if (!confirm(warning)) return false;
+
+      await updateDoc(householdRef(jc.householdId), {
+        members: arrayUnion(currentUser.uid),
+        memberEmails: arrayUnion(currentUser.email || 'Guest'),
+        joinedWithCode: code,
+        updatedAt: new Date().toISOString()
+      });
+      await setDoc(userRef(currentUser.uid), { householdId: jc.householdId, activeDogId: null });
+
+      // Clean up the household this account is leaving.
+      const oldDogs = dogs.slice();
+      detachListeners();
+      if (old) {
+        try {
+          if (soleMember) {
+            for (const d of oldDogs) await deleteDoc(dogRef(old.id, d.id));
+            if (old.joinCode) await deleteDoc(joinCodeRef(old.joinCode));
+            await deleteDoc(householdRef(old.id));
+          } else {
+            await updateDoc(householdRef(old.id), { members: (old.members || []).filter(u => u !== currentUser.uid), updatedAt: new Date().toISOString() });
+          }
+        } catch (err) {
+          console.warn('Old household cleanup failed', err);
+        }
+      }
+      activeDogId = null;
+      await attachHouseholdListeners(currentUser);
+      return true;
+    }
+
+    // ---- Writes (both modes) -----------------------------------------------
+    async function withSyncStatus(fn, errorMsg) {
       syncStatus = 'Syncing...';
       renderHeader();
       try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', dogId), patch);
+        await fn();
         syncStatus = 'Synced to Cloud';
-        renderHeader();
       } catch (err) {
-        console.error("Save dog error:", err);
+        console.error(errorMsg, err);
         syncStatus = 'Offline';
-        showToast('Sync error — check connection', 'error');
-        renderHeader();
+        showToast(errorMsg, 'error');
       }
+      renderHeader();
+    }
+
+    async function saveDogPatch(dogId, patch) {
+      if (!dogId || !household) return;
+      if (!isCloud()) {
+        const d = dogs.find(x => x.id === dogId);
+        if (d) Object.assign(d, patch);
+        persistLocal();
+        renderAll();
+        return;
+      }
+      if (!currentUser) return;
+      await withSyncStatus(() => updateDoc(dogRef(household.id, dogId), patch), 'Sync error — check connection');
     }
 
     async function saveHouseholdPatch(patch) {
-      if (!currentUser || !household) return;
-      syncStatus = 'Syncing...';
-      renderHeader();
-      try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', household.id), patch);
-        syncStatus = 'Synced to Cloud';
-        renderHeader();
-      } catch (err) {
-        console.error("Save household error:", err);
-        showToast('Failed to save household settings', 'error');
+      if (!household) return;
+      if (!isCloud()) {
+        Object.assign(household, patch);
+        persistLocal();
+        renderAll();
+        return;
       }
+      if (!currentUser) return;
+      await withSyncStatus(() => updateDoc(householdRef(household.id), { ...patch, updatedAt: new Date().toISOString() }), 'Failed to save household settings');
+    }
+
+    async function createDogRecord(dog) {
+      if (!household) return;
+      if (!isCloud()) {
+        dogs.push(dog);
+        persistLocal();
+        renderAll();
+        return;
+      }
+      await withSyncStatus(() => setDoc(dogRef(household.id, dog.id), dog), 'Could not save dog profile');
+    }
+
+    async function deleteDogRecord(dogId) {
+      if (!household) return;
+      if (!isCloud()) {
+        dogs = dogs.filter(d => d.id !== dogId);
+        if (activeDogId === dogId) activeDogId = dogs[0]?.id || null;
+        persistLocal();
+        renderAll();
+        return;
+      }
+      await withSyncStatus(() => deleteDoc(dogRef(household.id, dogId)), 'Could not delete dog profile');
+    }
+
+    async function saveActiveDogPref(dogId) {
+      if (!isCloud()) { persistLocal(); return; }
+      if (currentUser && household) {
+        try { await setDoc(userRef(currentUser.uid), { householdId: household.id, activeDogId: dogId }, { merge: true }); }
+        catch (err) { console.warn('Could not save active dog preference', err); }
+      }
+    }
+
+    // ---- JSON backup import validation ---------------------------------------
+    const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+    const clampStr = (v, max = 200) => (typeof v === 'string' ? v.slice(0, max) : '');
+    const clampNum = (v, max = 10000) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(0, Math.round(Number(v)))) : 0);
+    const isoOrNull = (v) => (typeof v === 'string' && !Number.isNaN(Date.parse(v)) ? new Date(v).toISOString() : null);
+    const pickNums = (src, keys) => Object.fromEntries(keys.map(k => [k, clampNum(src?.[k])]));
+    const pickBools = (src, allowedKeys) => Object.fromEntries(
+      Object.entries(src && typeof src === 'object' ? src : {})
+        .filter(([k, v]) => allowedKeys.has(k) && typeof v === 'boolean')
+    );
+
+    // Rebuild an imported dog from known fields only, with a fresh ID bound to this household.
+    function sanitizeImportedDog(raw, householdId) {
+      if (!raw || typeof raw !== 'object' || !raw.profile || typeof raw.profile !== 'object') return null;
+      const p = raw.profile;
+      const base = createDefaultDog(householdId);
+      const q = raw.quotas || {};
+      const taskIds = new Set(CURRICULUM_STAGES.flatMap(s => s.items.map(i => i.id)));
+      const videoIds = new Set(VIDEO_LIBRARY.map(v => v.id));
+      const pottyTypes = ['Pee', 'Poop', 'Both'];
+      const pottySurfaces = ['Grass', 'Concrete', 'Gravel', 'Turf'];
+      return {
+        ...base,
+        createdAt: isoOrNull(raw.createdAt) || base.createdAt,
+        profile: {
+          name: clampStr(p.name, 60) || 'Imported Puppy',
+          breed: clampStr(p.breed, 60) || 'Labrador Retriever',
+          sex: clampStr(p.sex, 20) || 'TBD',
+          dob: ISO_DATE.test(p.dob) ? p.dob : base.profile.dob,
+          placementDate: ISO_DATE.test(p.placementDate) ? p.placementDate : base.profile.placementDate,
+          placementAgeWeeks: clampNum(p.placementAgeWeeks, 52) || 8,
+          programTrack: ['Guide Dog', 'Autism Support Dog', 'OSI-PTSD Service Dog'].includes(p.programTrack) ? p.programTrack : 'Guide Dog',
+          status: ['active', 'graduated', 'archived'].includes(p.status) ? p.status : 'active'
+        },
+        curriculumProgress: pickBools(raw.curriculumProgress, taskIds),
+        quotas: {
+          daily: pickNums(q.daily, ['walks', 'training', 'play']),
+          weekly: pickNums(q.weekly, ['outings', 'offleash', 'alone', 'mall']),
+          monthly: pickNums(q.monthly, ['obedience', 'pdm', 'transit', 'downtown', 'unique']),
+          pottyLogs: (Array.isArray(q.pottyLogs) ? q.pottyLogs : []).slice(0, 30)
+            .map(l => ({ time: isoOrNull(l?.time), type: pottyTypes.includes(l?.type) ? l.type : 'Pee', surface: pottySurfaces.includes(l?.surface) ? l.surface : 'Grass' }))
+            .filter(l => l.time)
+        },
+        healthChecks: (Array.isArray(raw.healthChecks) ? raw.healthChecks : []).slice(0, 20)
+          .map(c => ({ date: isoOrNull(c?.date), checkedCount: Math.min(7, clampNum(c?.checkedCount)) }))
+          .filter(c => c.date),
+        watchedVideos: pickBools(raw.watchedVideos, videoIds),
+        notes: clampStr(raw.notes, 5000)
+      };
     }
 
     // =========================================================================
@@ -896,7 +1193,7 @@
         <div class="relative flex items-center gap-1.5">
           <select onchange="window.appActions.selectDog(this.value)" aria-label="Select Dog"
             class="bg-pacific-800 hover:bg-pacific-900 text-white text-xs sm:text-sm font-semibold pl-3 pr-7 py-2 rounded-xl border border-white/15 outline-none cursor-pointer max-w-[130px] sm:max-w-[180px] truncate">
-            ${dogs.length ? dogs.map(d => `<option value="${d.id}" ${d.id === activeDog?.id ? 'selected' : ''}>${escapeHtml(d.profile.name)}${d.profile.status !== 'active' ? ' (' + d.profile.status + ')' : ''}</option>`).join('') : '<option>Loading...</option>'}
+            ${dogs.length ? dogs.map(d => `<option value="${escapeHtml(d.id)}" ${d.id === activeDog?.id ? 'selected' : ''}>${escapeHtml(d.profile?.name)}${d.profile?.status !== 'active' ? ' (' + escapeHtml(d.profile?.status) + ')' : ''}</option>`).join('') : '<option>Loading...</option>'}
           </select>
           <button onclick="window.appActions.openAddDogModal()" title="Add Dog"
             class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gold-500 hover:bg-gold-600 text-pacific-900 font-extrabold flex items-center justify-center transition cursor-pointer shadow-xs">+</button>
@@ -941,12 +1238,32 @@
     }
 
     function renderAll() {
+      const footerNote = document.getElementById('footer-sync-note');
+      if (footerNote) footerNote.textContent = isCloud() ? 'Cloud-synced via Firebase' : 'Saved on this device (local mode)';
       renderHeader();
       renderNavs();
       const main = document.getElementById('app-main');
+      // Keep focus/caret in search boxes across re-renders.
+      const focused = document.activeElement;
+      const focusId = focused && main.contains(focused) && focused.id ? focused.id : null;
+      const caret = focusId && typeof focused.selectionStart === 'number' ? focused.selectionStart : null;
+      renderMain(main);
+      if (focusId) {
+        const el = document.getElementById(focusId);
+        if (el) { el.focus(); if (caret !== null) el.setSelectionRange(caret, caret); }
+      }
+    }
+
+    function renderMain(main) {
       const dog = getActiveDog();
       if (!dog) {
-        main.innerHTML = `<div class="text-center py-16"><p class="text-slate-500 text-sm">No dog profile yet.</p><button onclick="window.appActions.openAddDogModal()" class="mt-3 px-4 py-2 bg-pacific-700 text-white rounded-xl text-sm font-bold cursor-pointer">+ Add First Puppy</button></div>`;
+        if (isCloud() && !currentUser && syncStatus === 'Signed Out') {
+          main.innerHTML = `<div class="text-center py-16 space-y-3"><p class="text-slate-600 text-sm font-semibold">You're signed out.</p><div class="flex justify-center gap-2"><button onclick="window.appActions.signInGoogle()" class="px-4 py-2 bg-pacific-700 text-white rounded-xl text-sm font-bold cursor-pointer">Sign in with Google</button><button onclick="window.appActions.continueAsGuest()" class="px-4 py-2 bg-slate-200 text-slate-800 rounded-xl text-sm font-bold cursor-pointer">Continue as guest</button></div></div>`;
+        } else if (isCloud() && !household) {
+          main.innerHTML = `<div class="text-center py-16"><p class="text-slate-500 text-sm">${syncStatus === 'Offline' ? 'Can\'t reach the cloud right now — check your connection and reload.' : 'Loading your household…'}</p></div>`;
+        } else {
+          main.innerHTML = `<div class="text-center py-16"><p class="text-slate-500 text-sm">No dog profile yet.</p><button onclick="window.appActions.openAddDogModal()" class="mt-3 px-4 py-2 bg-pacific-700 text-white rounded-xl text-sm font-bold cursor-pointer">+ Add First Puppy</button></div>`;
+        }
         return;
       }
       if (ui.activeTab === 'dashboard') main.innerHTML = renderDashboard(dog);
@@ -980,7 +1297,8 @@
       if (pottyLogs.length) {
         const mins = Math.max(0, Math.floor((Date.now() - new Date(pottyLogs[0].time).getTime()) / 60000));
         const hrs = Math.floor(mins / 60);
-        lastPottyText = hrs > 0 ? `${hrs}h ${mins % 60}m ago (${pottyLogs[0].type} on ${pottyLogs[0].surface})` : `${mins}m ago (${pottyLogs[0].type} on ${pottyLogs[0].surface})`;
+        const what = `${escapeHtml(pottyLogs[0].type)} on ${escapeHtml(pottyLogs[0].surface)}`;
+        lastPottyText = hrs > 0 ? `${hrs}h ${mins % 60}m ago (${what})` : `${mins}m ago (${what})`;
       }
 
       return `
@@ -1280,8 +1598,8 @@
                   <div class="space-y-1.5">
                     ${dog.healthChecks.slice(0, 4).map(c => `
                       <div class="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-lg">
-                        <span class="font-semibold text-slate-700">${new Date(c.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                        <span class="text-emerald-700 font-bold">${c.checkedCount}/7 checked</span>
+                        <span class="font-semibold text-slate-700">${escapeHtml(new Date(c.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}</span>
+                        <span class="text-emerald-700 font-bold">${Number(c.checkedCount) || 0}/7 checked</span>
                       </div>
                     `).join('')}
                   </div>
@@ -1352,7 +1670,7 @@
             <div class="bg-slate-100 border border-slate-200 rounded-2xl p-3.5 text-xs"><strong class="text-slate-900">The Three D's:</strong> Increase Duration, Distance, or Distraction ONE at a time.</div>
           </div>
           <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
-            <input type="text" value="${escapeHtml(ui.cueSearch)}" oninput="window.appActions.setCueSearch(this.value)" placeholder="Search 24 official cues..."
+            <input type="search" id="cue-search" value="${escapeHtml(ui.cueSearch)}" oninput="window.appActions.setCueSearch(this.value)" placeholder="Search 24 official cues..."
               class="w-full px-3.5 py-2.5 text-sm rounded-xl border border-slate-200 focus:border-pacific-600 outline-none mb-3" />
             <div class="divide-y divide-slate-100">
               ${list.map(c => `<div class="py-2.5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-4"><span class="font-extrabold text-pacific-700 text-sm w-32 shrink-0">${c.cue}</span><span class="text-xs sm:text-sm text-slate-700">${c.desc}</span></div>`).join('')}
@@ -1522,7 +1840,7 @@
               <div class="h-full bg-pacific-700 rounded-full transition-all" style="width:${pct}%"></div>
             </div>
             <div class="flex flex-col sm:flex-row gap-2">
-              <input type="text" value="${escapeHtml(ui.videoSearch)}" oninput="window.appActions.setVideoSearch(this.value)" placeholder="Search videos (e.g., Escalator, Settle, Curb)..."
+              <input type="search" id="video-search" value="${escapeHtml(ui.videoSearch)}" oninput="window.appActions.setVideoSearch(this.value)" placeholder="Search videos (e.g., Escalator, Settle, Curb)..."
                 class="flex-1 px-3.5 py-2 text-sm rounded-xl border border-slate-200 focus:border-pacific-600 outline-none" />
               <label class="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer shrink-0">
                 <input type="checkbox" ${ui.unwatchedOnly ? 'checked' : ''} onchange="window.appActions.toggleUnwatchedOnly()" class="accent-pacific-700" />
@@ -1635,78 +1953,105 @@
     }
 
     function openSyncModal() {
-      const isAnon = !currentUser || currentUser.isAnonymous;
-      const rulesSnippet = `rules_version = '2';
-service cloud.firestore {
-  match /databases/{database}/documents {
-    match /artifacts/{appId}/users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-    match /artifacts/{appId}/public/data/households/{hhId} {
-      allow read, write: if request.auth != null;
-    }
-    match /artifacts/{appId}/public/data/dogs/{dogId} {
-      allow read, write: if request.auth != null;
-    }
-  }
-}`;
+      const backupHtml = `
+          <div class="flex flex-wrap gap-2">
+            <button onclick="window.appActions.exportJSON()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer">Export JSON Backup</button>
+            <label class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 text-center cursor-pointer">
+              Import JSON
+              <input type="file" accept=".json,application/json" onchange="window.appActions.importJSON(event)" class="hidden" />
+            </label>
+          </div>`;
+      const doneHtml = `
+          <div class="flex justify-end">
+            <button onclick="window.appActions.closeModal()" class="px-4 py-2 rounded-xl bg-pacific-700 text-white text-xs font-bold cursor-pointer">Done</button>
+          </div>`;
+
+      if (!isCloud()) {
+        openModal(`
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-extrabold text-slate-900">Household &amp; Backup</h3>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-gold-100 text-gold-700">Local only</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+              <p class="font-bold text-slate-900">Saved on this device only</p>
+              <p class="text-slate-600">Cloud sync isn't set up for this copy of the app, so your puppy's data lives in this browser. Export a backup regularly — clearing browser data will erase it.</p>
+              <p class="text-slate-500">To sync two phones live, the app owner adds a Firebase config to <code>firebase-config.js</code> (see README).</p>
+            </div>
+            ${backupHtml}
+            ${doneHtml}
+          </div>
+        `);
+        return;
+      }
+
+      const isAnon = !!currentUser?.isAnonymous;
+      let accountHtml;
+      if (!currentUser) {
+        accountHtml = `
+            <p class="font-bold text-slate-900">Signed out</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="window.appActions.signInGoogle()" class="px-3 py-2 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">Sign in with Google</button>
+              <button onclick="window.appActions.continueAsGuest()" class="px-3 py-2 rounded-lg bg-slate-200 text-slate-800 font-bold cursor-pointer">Continue as guest</button>
+            </div>`;
+      } else if (isAnon) {
+        accountHtml = `
+            <p class="font-bold text-slate-900">Guest session</p>
+            <p class="text-[11px] text-slate-600">Your data is tied to this browser. If you clear Safari data or switch phones, a guest session is lost. Connect Google to keep it.</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="window.appActions.signInGoogle()" class="px-3 py-2 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">Keep my data — connect Google</button>
+            </div>`;
+      } else {
+        accountHtml = `
+            <p class="font-bold text-slate-900">${escapeHtml(currentUser.displayName || currentUser.email)}</p>
+            <p class="text-[11px] text-slate-500 break-all">${escapeHtml(currentUser.email || '')}</p>
+            <div class="flex flex-wrap gap-2 pt-1">
+              <button onclick="window.appActions.signOutUser()" class="px-3 py-2 rounded-lg bg-red-50 text-red-700 font-bold cursor-pointer">Sign Out</button>
+            </div>`;
+      }
+
+      let householdHtml = '';
+      if (household && currentUser) {
+        const expMs = household.joinCodeExpiresAt?.toMillis ? household.joinCodeExpiresAt.toMillis() : 0;
+        const codeValid = household.joinCode && expMs > Date.now();
+        const expText = expMs ? new Date(expMs).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
+        const memberCount = (household.members || []).length;
+        householdHtml = `
+          <div class="p-3.5 rounded-xl bg-pacific-50 border border-pacific-100 space-y-2.5">
+            <p class="text-xs font-extrabold text-pacific-900">Co-Raiser Sharing (Sync 2 Phones Live)</p>
+            <p class="text-[11px] text-pacific-800">${memberCount} ${memberCount === 1 ? 'person' : 'people'} in this household.</p>
+            <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-pacific-200 gap-2">
+              <div>
+                <p class="text-[10px] uppercase font-bold text-slate-400">Your Household Join Code</p>
+                ${codeValid
+                  ? `<p class="text-lg font-extrabold tracking-widest text-pacific-700">${escapeHtml(household.joinCode)}</p>
+                     <p class="text-[10px] text-slate-500">Expires ${escapeHtml(expText)}</p>`
+                  : `<p class="text-xs font-bold text-slate-500">${household.joinCode ? 'Expired' : 'No active code'}</p>`}
+              </div>
+              <div class="flex gap-1.5">
+                ${codeValid ? `<button onclick="window.appActions.copyJoinCode()" class="px-3 py-1.5 rounded-lg bg-pacific-700 text-white text-xs font-bold cursor-pointer">Copy</button>` : ''}
+                <button onclick="window.appActions.rotateJoinCode()" class="px-3 py-1.5 rounded-lg bg-white border border-pacific-200 text-pacific-700 text-xs font-bold cursor-pointer">New code</button>
+              </div>
+            </div>
+            <form onsubmit="window.appActions.joinHouseholdByCode(event)" class="flex gap-2">
+              <input name="code" required maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Enter partner's 6-char code" class="flex-1 px-3 py-2 text-xs uppercase rounded-xl border border-slate-200 bg-white" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl bg-gold-500 text-pacific-900 text-xs font-extrabold cursor-pointer">Join</button>
+            </form>
+          </div>`;
+      }
 
       openModal(`
         <div class="space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-lg font-extrabold text-slate-900">Household &amp; Cloud Sync</h3>
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${syncStatus === 'Synced to Cloud' ? 'bg-emerald-100 text-emerald-800' : 'bg-gold-100 text-gold-700'}">${syncStatus}</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${syncStatus === 'Synced to Cloud' ? 'bg-emerald-100 text-emerald-800' : 'bg-gold-100 text-gold-700'}">${escapeHtml(syncStatus)}</span>
           </div>
-
-          <!-- Account Card -->
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
-            <p class="font-bold text-slate-900">${isAnon ? 'Guest Session (Synced)' : escapeHtml(currentUser.displayName || currentUser.email)}</p>
-            <p class="text-[11px] text-slate-500 break-all">User ID: ${escapeHtml(currentUser?.uid || 'None')}</p>
-            <div class="flex flex-wrap gap-2 pt-1">
-              ${isAnon ? `
-                <button onclick="window.appActions.signInGoogle()" class="px-3 py-2 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">Sign in with Google</button>
-              ` : `
-                <button onclick="window.appActions.signOutUser()" class="px-3 py-2 rounded-lg bg-red-50 text-red-700 font-bold cursor-pointer">Sign Out</button>
-              `}
-            </div>
+            ${accountHtml}
           </div>
-
-          <!-- Co-Raiser Sharing -->
-          ${household ? `
-            <div class="p-3.5 rounded-xl bg-pacific-50 border border-pacific-100 space-y-2.5">
-              <p class="text-xs font-extrabold text-pacific-900">Co-Raiser Sharing (Sync 2 Phones Live)</p>
-              <div class="flex items-center justify-between bg-white px-3 py-2 rounded-xl border border-pacific-200">
-                <div>
-                  <p class="text-[10px] uppercase font-bold text-slate-400">Your Household Join Code</p>
-                  <p class="text-lg font-extrabold tracking-widest text-pacific-700">${escapeHtml(household.joinCode)}</p>
-                </div>
-                <button onclick="window.appActions.copyJoinCode()" class="px-3 py-1.5 rounded-lg bg-pacific-700 text-white text-xs font-bold cursor-pointer">Copy Code</button>
-              </div>
-              <form onsubmit="window.appActions.joinHouseholdByCode(event)" class="flex gap-2">
-                <input name="code" required maxlength="6" placeholder="Enter partner's 6-char code" class="flex-1 px-3 py-2 text-xs uppercase rounded-xl border border-slate-200 bg-white" />
-                <button type="submit" class="px-3.5 py-2 rounded-xl bg-gold-500 text-pacific-900 text-xs font-extrabold cursor-pointer">Join</button>
-              </form>
-            </div>
-          ` : ''}
-
-          <!-- JSON Backup -->
-          <div class="flex flex-wrap gap-2">
-            <button onclick="window.appActions.exportJSON()" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer">Export JSON Backup</button>
-            <label class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 text-center cursor-pointer">
-              Import JSON
-              <input type="file" accept=".json" onchange="window.appActions.importJSON(event)" class="hidden" />
-            </label>
-          </div>
-
-          <!-- Firestore Security Rules Reference -->
-          <details class="text-xs bg-slate-50 rounded-xl border border-slate-200 p-3">
-            <summary class="font-bold text-slate-700 cursor-pointer">View Production Firestore Security Rules</summary>
-            <pre class="mt-2 p-2.5 bg-slate-900 text-emerald-300 rounded-lg overflow-x-auto text-[10px]">${escapeHtml(rulesSnippet)}</pre>
-          </details>
-
-          <div class="flex justify-end">
-            <button onclick="window.appActions.closeModal()" class="px-4 py-2 rounded-xl bg-pacific-700 text-white text-xs font-bold cursor-pointer">Done</button>
-          </div>
+          ${householdHtml}
+          ${household ? backupHtml : ''}
+          ${doneHtml}
         </div>
       `);
     }
@@ -1719,9 +2064,7 @@ service cloud.firestore {
       selectDog: async (id) => {
         activeDogId = id;
         renderAll();
-        if (currentUser && household) {
-          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'household'), { householdId: household.id, activeDogId: id });
-        }
+        await saveActiveDogPref(id);
       },
       openAddDogModal,
       openEditDogModal,
@@ -1729,7 +2072,7 @@ service cloud.firestore {
       closeModal,
       submitAddDog: async (e) => {
         e.preventDefault();
-        if (!household || !currentUser) return;
+        if (!household) return;
         const fd = new FormData(e.target);
         const newDog = createDefaultDog(household.id, {
           name: fd.get('name'),
@@ -1738,8 +2081,9 @@ service cloud.firestore {
           placementDate: fd.get('placementDate'),
           placementAgeWeeks: fd.get('placementAgeWeeks')
         });
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', newDog.id), newDog);
         activeDogId = newDog.id;
+        await createDogRecord(newDog);
+        saveActiveDogPref(newDog.id);
         closeModal();
         showToast(`${newDog.profile.name} added!`);
       },
@@ -1763,7 +2107,8 @@ service cloud.firestore {
       deleteActiveDog: async () => {
         const dog = getActiveDog();
         if (!dog || dogs.length <= 1) return;
-        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', dog.id));
+        if (!confirm(`Delete ${dog.profile.name}'s profile and all its logs? This can't be undone.`)) return;
+        await deleteDogRecord(dog.id);
         closeModal();
         showToast('Dog profile removed', 'info');
       },
@@ -1830,29 +2175,73 @@ service cloud.firestore {
       copyJoinCode: () => { if (household?.joinCode) copyText(household.joinCode, 'Join Code copied!'); },
       joinHouseholdByCode: async (e) => {
         e.preventDefault();
-        if (!currentUser) return;
-        const code = new FormData(e.target).get('code').trim().toUpperCase();
-        // Fetch households and match in JS (RULE 2 compliant)
-        const unsub = onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'households'), async (snap) => {
-          unsub();
-          let found = null;
-          snap.forEach(d => { if (d.data().joinCode === code) found = { id: d.id, ...d.data() }; });
-          if (!found) { showToast('Join code not found', 'error'); return; }
-          const members = Array.from(new Set([...(found.members || []), currentUser.uid]));
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'households', found.id), { members });
-          await setDoc(doc(db, 'artifacts', appId, 'users', currentUser.uid, 'settings', 'household'), { householdId: found.id });
-          closeModal();
-          showToast('Joined household! Syncing...');
-          attachHouseholdListeners(currentUser);
-        }, () => showToast('Could not verify join code', 'error'));
+        if (!currentUser) { showToast('Sign in first', 'error'); return; }
+        const code = String(new FormData(e.target).get('code') || '').trim().toUpperCase();
+        try {
+          const joined = await joinHouseholdWithCode(code);
+          if (joined) { closeModal(); showToast('Joined household! Syncing...'); }
+        } catch (err) {
+          console.error('Join error:', err);
+          showToast(err.userMessage || 'Could not join — check the code and your connection', 'error');
+        }
+      },
+      rotateJoinCode: async () => {
+        if (!currentUser || !household) return;
+        try {
+          await issueJoinCode(household.id, currentUser.uid, household.joinCode);
+          showToast('New join code ready (valid 7 days)');
+          setTimeout(openSyncModal, 300);
+        } catch (err) {
+          console.error('Join code error:', err);
+          showToast(err.userMessage || 'Could not create a new code', 'error');
+        }
       },
       signInGoogle: async () => {
+        const provider = new GoogleAuthProvider();
+        const user = auth.currentUser;
+        const popupProblem = (err) => ['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/cancelled-popup-request'].includes(err?.code);
         try {
-          await signInWithPopup(auth, new GoogleAuthProvider());
-          closeModal();
-          showToast('Signed in with Google!');
+          if (user?.isAnonymous) {
+            // Link instead of replacing: same UID, so the guest's household and puppy data are kept.
+            try {
+              await linkWithPopup(user, provider);
+            } catch (err) {
+              if (popupProblem(err)) { await linkWithRedirect(user, provider); return; }
+              await handleCredentialInUse(err);
+              closeModal();
+              return;
+            }
+            await auth.currentUser.reload();
+            currentUser = auth.currentUser;
+            recordMemberEmail(currentUser);
+            closeModal();
+            renderAll();
+            showToast('Google connected — your data is kept');
+          } else {
+            try {
+              await signInWithPopup(auth, provider);
+            } catch (err) {
+              if (popupProblem(err)) { await signInWithRedirect(auth, provider); return; }
+              throw err;
+            }
+            closeModal();
+            showToast('Signed in with Google!');
+          }
         } catch (err) {
-          showToast('Google sign-in unavailable in preview iframe', 'info');
+          if (err?.code === 'auth/popup-closed-by-user') return;
+          console.error('Google sign-in error:', err);
+          showToast(err?.code === 'auth/unauthorized-domain'
+            ? 'This website is not authorized in Firebase Auth settings'
+            : 'Google sign-in failed', 'error');
+        }
+      },
+      continueAsGuest: async () => {
+        try {
+          await signInAnonymously(auth);
+          closeModal();
+        } catch (err) {
+          console.error(err);
+          showToast('Could not start a guest session', 'error');
         }
       },
       signOutUser: async () => {
@@ -1861,7 +2250,7 @@ service cloud.firestore {
         showToast('Signed out', 'info');
       },
       exportJSON: () => {
-        const payload = { household, dogs, exportedAt: new Date().toISOString() };
+        const payload = { schemaVersion: 1, household, dogs, exportedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -1874,20 +2263,25 @@ service cloud.firestore {
         showToast('JSON backup downloaded!');
       },
       importJSON: (e) => {
-        const file = e.target.files[0];
+        const input = e.target;
+        const file = input.files[0];
+        input.value = '';
         if (!file || !household) return;
+        if (file.size > 2 * 1024 * 1024) { showToast('Backup file is too large', 'error'); return; }
         const r = new FileReader();
         r.onload = async (ev) => {
-          try {
-            const parsed = JSON.parse(ev.target.result);
-            if (Array.isArray(parsed.dogs)) {
-              for (const d of parsed.dogs) {
-                await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'dogs', d.id), { ...d, householdId: household.id });
-              }
-              closeModal();
-              showToast('Backup imported to Cloud!');
-            }
-          } catch { showToast('Invalid JSON file', 'error'); }
+          let parsed;
+          try { parsed = JSON.parse(ev.target.result); } catch { showToast('Invalid JSON file', 'error'); return; }
+          const rawDogs = Array.isArray(parsed?.dogs) ? parsed.dogs.slice(0, 20) : [];
+          const clean = rawDogs.map(d => sanitizeImportedDog(d, household.id)).filter(Boolean);
+          if (!clean.length) { showToast('No puppy profiles found in that backup', 'error'); return; }
+          if (!confirm(`Import ${clean.length} puppy profile${clean.length > 1 ? 's' : ''} as new profile${clean.length > 1 ? 's' : ''} in this household?`)) return;
+          for (const d of clean) await createDogRecord(d);
+          activeDogId = clean[0].id;
+          saveActiveDogPref(activeDogId);
+          closeModal();
+          renderAll();
+          showToast(`Imported ${clean.length} profile${clean.length > 1 ? 's' : ''}`);
         };
         r.readAsText(file);
       }
@@ -1895,6 +2289,12 @@ service cloud.firestore {
 
     // Start!
     initAuthAndSync();
+
+    if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker registration failed', err));
+      });
+    }
   </script>
 </body>
 </html>
