@@ -1,6 +1,6 @@
 // Puppy Raiser Companion service worker: offline app shell.
 // Bump CACHE_VERSION when shipping changes to the shell files below.
-const CACHE_VERSION = 'prc-v2';
+const CACHE_VERSION = 'prc-v3';
 const SHELL = [
   './',
   './index.html',

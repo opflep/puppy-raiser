@@ -110,7 +110,7 @@
 
   <!-- Mobile Bottom Navigation -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.06)] safe-bottom">
-    <div class="grid grid-cols-5 gap-0.5 px-1 pt-1.5 pb-1" id="mobile-nav">
+    <div class="grid grid-cols-4 gap-0.5 px-1 pt-1.5 pb-1" id="mobile-nav">
       <!-- Rendered dynamically -->
     </div>
   </nav>
@@ -199,8 +199,7 @@
       { id: 'dashboard', label: 'Home', fullLabel: 'Dashboard', icon: 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6' },
       { id: 'curriculum', label: 'Timeline', fullLabel: 'Curriculum', icon: 'M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4' },
       { id: 'schedule', label: 'Schedule', fullLabel: 'Quotas & Schedule', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z' },
-      { id: 'reference', label: 'Reference', fullLabel: 'Quick Reference', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
-      { id: 'videos', label: 'Videos', fullLabel: 'Video Library', icon: 'M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z M21 12a9 9 0 11-18 0 9 9 0 0118 0z' }
+      { id: 'reference', label: 'Reference', fullLabel: 'Reference & Videos', icon: 'M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253' },
     ];
 
     const CURRICULUM_STAGES = [
@@ -516,7 +515,8 @@
       activeTab: 'dashboard',
       refSubTab: 'cues',
       schedulePhase: 'auto', // 'auto' | 'observer' | 'participant'
-      openStages: { s1: true, s2: true, sfc: true },
+      openStages: {},
+      openStagesFor: null,
       cueSearch: '',
       videoSearch: '',
       videoCat: 'All',
@@ -1150,6 +1150,9 @@
           summary: `${name}: 7-Point Health Check & Grooming`,
           desc: 'Eyes, Ears (tissues only), Mouth/Teeth, Skin/Coat, Body Condition, Paws/Nails, Movement.'
         });
+      } else if (type === 'age-plan') {
+        if (!dog) return;
+        events = buildAgePlanEvents(dog, fmt);
       } else if (type === 'daily-train') {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 18, 0, 0);
         const end = new Date(d.getTime() + 15 * 60000);
@@ -1165,7 +1168,9 @@
       events.forEach(ev => {
         lines.push('BEGIN:VEVENT', `UID:${ev.uid}@bcagd`, `DTSTAMP:${fmt(now)}`, `DTSTART:${ev.start}`, `DTEND:${ev.end}`);
         if (ev.rrule) lines.push(ev.rrule);
-        lines.push(`SUMMARY:${ev.summary}`, `DESCRIPTION:${ev.desc}`, 'END:VEVENT');
+        lines.push(icsFold(`SUMMARY:${icsText(ev.summary)}`), icsFold(`DESCRIPTION:${icsText(ev.desc)}`));
+        if (ev.alarm) lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', icsFold(`DESCRIPTION:${icsText(ev.summary)}`), 'TRIGGER:PT0M', 'END:VALARM');
+        lines.push('END:VEVENT');
       });
       lines.push('END:VCALENDAR');
 
@@ -1178,7 +1183,7 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast('Calendar (.ics) file downloaded!');
+      showToast(type === 'age-plan' ? '12 weekly reminders downloaded — open the file to add them' : 'Calendar (.ics) file downloaded!');
     }
 
     // =========================================================================
@@ -1270,7 +1275,6 @@
       else if (ui.activeTab === 'curriculum') main.innerHTML = renderCurriculum(dog);
       else if (ui.activeTab === 'schedule') main.innerHTML = renderSchedule(dog);
       else if (ui.activeTab === 'reference') main.innerHTML = renderReference(dog);
-      else if (ui.activeTab === 'videos') main.innerHTML = renderVideos(dog);
     }
 
     // -------------------------------------------------------------------------
@@ -1351,7 +1355,7 @@
               <p class="text-xl font-extrabold text-pacific-700 mt-1">${currPct}%</p>
               <p class="text-[11px] text-slate-400">${doneTasks}/${totalTasks} tasks</p>
             </button>
-            <button onclick="window.appActions.switchTab('videos')" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
+            <button onclick="window.appActions.openVideos()" class="text-left bg-white rounded-2xl border border-slate-200 p-4 hover:border-pacific-600 transition cursor-pointer shadow-xs">
               <p class="text-xs font-semibold text-slate-500">Videos Watched</p>
               <p class="text-xl font-extrabold text-pacific-700 mt-1">${watchedCount}</p>
               <p class="text-[11px] text-slate-400">of ${VIDEO_LIBRARY.length} official</p>
@@ -1419,73 +1423,462 @@
     }
 
     // -------------------------------------------------------------------------
-    // TAB 2: TRAINING CURRICULUM
+    // STAGE TIMING (shared by Timeline + Schedule)
+    // -------------------------------------------------------------------------
+    const DAY_MS = 86400000;
+    const WEEK_MS = 7 * DAY_MS;
+    // Seppy & Alexa litters' Zoom Foundation Classes 1–3 (see docs/foundation-classes-update.md).
+    const FOUNDATION_CLASSES = [
+      { label: 'Foundation Class 1 (Zoom)', at: '2026-12-10T14:45:00' },
+      { label: 'Foundation Class 2 (Zoom)', at: '2026-12-17T14:45:00' },
+      { label: 'Foundation Class 3 (Zoom)', at: '2026-12-23T14:00:00' }
+    ];
+
+    // [start, end) timestamps for each curriculum stage. Stage 1 runs until pickup,
+    // stage 2 is the first week home, the rest follow the puppy's age in weeks.
+    function getStageWindows(dog) {
+      const p = dog.profile || {};
+      const dob = new Date((p.dob || '2026-10-23') + 'T00:00:00').getTime();
+      const placement = new Date((p.placementDate || '2026-12-18') + 'T00:00:00').getTime();
+      const atAge = (wk) => dob + wk * WEEK_MS;
+      const w = { s1: [null, placement], s2: [placement, placement + WEEK_MS] };
+      let prevEnd = placement + WEEK_MS;
+      [['s3', 11], ['s4', 15], ['s5', 18], ['s6', 26], ['s7', 52], ['s8', null]].forEach(([id, endWk]) => {
+        const end = endWk === null ? null : Math.max(prevEnd, atAge(endWk));
+        w[id] = [prevEnd, end];
+        if (end !== null) prevEnd = end;
+      });
+      const fc0 = new Date(FOUNDATION_CLASSES[0].at).getTime();
+      const fcEnd = new Date(FOUNDATION_CLASSES[FOUNDATION_CLASSES.length - 1].at).getTime() + DAY_MS;
+      w.sfc = [new Date(new Date(fc0).toDateString()).getTime(), fcEnd];
+      return w;
+    }
+
+    const NUMBERED_STAGE_IDS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8'];
+
+    function getCurrentStageId(windows, now = Date.now()) {
+      for (const id of NUMBERED_STAGE_IDS) {
+        const [start, end] = windows[id];
+        if ((start === null || now >= start) && (end === null || now < end)) return id;
+      }
+      return 's8';
+    }
+
+    function stageStatus(windows, id, now = Date.now()) {
+      const [start, end] = windows[id];
+      if (end !== null && now >= end) return 'past';
+      if (start !== null && now < start) return 'future';
+      return 'current';
+    }
+
+    const fmtDay = (ts) => new Date(ts).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    const daysUntil = (ts, now = Date.now()) => Math.max(0, Math.ceil((ts - now) / DAY_MS));
+
+    function stageRangeLabel(windows, id) {
+      const [start, end] = windows[id];
+      if (start === null) return `Until ${fmtDay(end)}`;
+      if (end === null) return `From ${fmtDay(start)}`;
+      return `${fmtDay(start)} – ${fmtDay(end - DAY_MS)}`;
+    }
+
+    // -------------------------------------------------------------------------
+    // TAB 2: TRAINING TIMELINE (focused on the current stage)
     // -------------------------------------------------------------------------
     function renderCurriculum(dog) {
       const prog = dog.curriculumProgress || {};
+      const now = Date.now();
+      const win = getStageWindows(dog);
+      const curId = getCurrentStageId(win, now);
+      const fcNow = stageStatus(win, 'sfc', now) === 'current';
+      if (ui.openStagesFor !== dog.id) {
+        ui.openStages = { [curId]: true };
+        if (fcNow) ui.openStages.sfc = true;
+        ui.openStagesFor = dog.id;
+      }
+
+      const m = getDogMetrics(dog);
+      const stageById = Object.fromEntries(CURRICULUM_STAGES.map(s => [s.id, s]));
+      const cur = stageById[curId];
+      const countDone = (s) => s.items.filter(i => prog[i.id]).length;
+      const curDone = countDone(cur);
+      const curIdx = NUMBERED_STAGE_IDS.indexOf(curId);
+      const next = stageById[NUMBERED_STAGE_IDS[curIdx + 1]];
+      const [curStart, curEnd] = win[curId];
+
+      const strip = NUMBERED_STAGE_IDS.map((id, i) => {
+        const st = stageStatus(win, id, now);
+        const s = stageById[id];
+        const complete = countDone(s) === s.items.length;
+        const bar = st === 'current' ? 'bg-gold-500' : st === 'past' ? (complete ? 'bg-emerald-400' : 'bg-white/45') : 'bg-white/15';
+        return `
+          <button onclick="window.appActions.jumpToStage('${id}')" title="${escapeHtml(s.title)}" class="flex-1 min-w-0 cursor-pointer group">
+            <div class="h-2 rounded-full ${bar} ${st === 'current' ? 'ring-2 ring-gold-500/40' : ''}"></div>
+            <p class="mt-1 text-[10px] text-center ${st === 'current' ? 'font-extrabold text-gold-500' : 'text-pacific-100/70'}">${i + 1}</p>
+          </button>`;
+      }).join('');
+
+      const timeLeft = curEnd === null ? 'Final stage'
+        : curId === 's1' ? `Pickup in ${daysUntil(curEnd, now)} day${daysUntil(curEnd, now) === 1 ? '' : 's'}`
+        : `${daysUntil(curEnd, now)} day${daysUntil(curEnd, now) === 1 ? '' : 's'} left`;
+
+      const hero = `
+        <div class="bg-gradient-to-br from-pacific-700 to-pacific-800 text-white rounded-2xl p-5 shadow-md space-y-4">
+          <div>
+            <p class="text-[11px] font-bold uppercase tracking-wider text-gold-500">You are here · ${m.isPrePlacement ? 'before pickup' : `${m.ageWeeks} weeks old`}</p>
+            <h2 class="text-lg sm:text-xl font-extrabold mt-1 leading-snug">${cur.title}</h2>
+            <p class="text-xs text-pacific-100 mt-1 leading-relaxed">${cur.summary}</p>
+          </div>
+          <div class="flex gap-1.5">${strip}</div>
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white/10 rounded-xl px-2 py-2.5">
+              <p class="text-[10px] uppercase font-bold text-pacific-100/80">Tasks</p>
+              <p class="text-base font-extrabold">${curDone}/${cur.items.length}</p>
+            </div>
+            <div class="bg-white/10 rounded-xl px-2 py-2.5">
+              <p class="text-[10px] uppercase font-bold text-pacific-100/80">This stage</p>
+              <p class="text-sm font-extrabold leading-tight mt-0.5">${timeLeft}</p>
+            </div>
+            <div class="bg-white/10 rounded-xl px-2 py-2.5">
+              <p class="text-[10px] uppercase font-bold text-pacific-100/80">Next</p>
+              <p class="text-sm font-extrabold leading-tight mt-0.5">${next ? `Stage ${curIdx + 2} · ${fmtDay(win[next.id][0])}` : 'Intake'}</p>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="window.appActions.jumpToStage('${curId}')" class="px-3.5 py-2 rounded-xl bg-gold-500 hover:bg-gold-600 text-pacific-900 text-xs font-extrabold cursor-pointer">Go to this stage's tasks ↓</button>
+            ${fcNow ? `<button onclick="window.appActions.jumpToStage('sfc')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white text-xs font-bold cursor-pointer">Foundation Classes are on now</button>` : ''}
+          </div>
+        </div>`;
+
+      const rows = CURRICULUM_STAGES.map((stage, idx) => {
+        const st = stageStatus(win, stage.id, now);
+        const isCur = stage.id === curId || (stage.id === 'sfc' && fcNow);
+        const isOpen = !!ui.openStages[stage.id];
+        const done = countDone(stage);
+        const total = stage.items.length;
+        const pct = Math.round((done / total) * 100);
+        const left = total - done;
+        const isLast = idx === CURRICULUM_STAGES.length - 1;
+
+        let chip;
+        if (isCur) chip = `<span class="px-2 py-0.5 text-[10px] font-extrabold rounded-full bg-gold-500 text-pacific-900">${stage.id === 'sfc' ? 'Happening now' : 'Now'}</span>`;
+        else if (st === 'past') chip = left
+          ? `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-gold-100 text-gold-700">${left} to catch up</span>`
+          : `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-100 text-emerald-800">Done</span>`;
+        else chip = `<span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-100 text-slate-500">In ${daysUntil(win[stage.id][0], now)} days</span>`;
+
+        const dot = isCur
+          ? `<span class="absolute left-[3px] top-4 w-5 h-5 rounded-full bg-gold-500 ring-4 ring-gold-100 animate-pulse"></span>`
+          : st === 'past'
+            ? `<span class="absolute left-[5px] top-[18px] w-4 h-4 rounded-full ${left ? 'bg-slate-300' : 'bg-emerald-500'} text-white text-[10px] font-bold flex items-center justify-center">${left ? '' : '✓'}</span>`
+            : `<span class="absolute left-[5px] top-[18px] w-4 h-4 rounded-full bg-white border-2 border-slate-300"></span>`;
+
+        const cardTone = isCur ? 'border-gold-500 ring-2 ring-gold-100' : st === 'future' ? 'border-slate-200 opacity-80' : 'border-slate-200';
+
+        return `
+          <div id="stage-${stage.id}" class="relative pl-9 scroll-mt-24">
+            ${isLast ? '' : `<span class="absolute left-[12px] top-6 -bottom-4 w-0.5 ${st === 'past' ? 'bg-emerald-200' : 'bg-slate-200'}"></span>`}
+            ${dot}
+            <div class="bg-white rounded-2xl border ${cardTone} shadow-xs overflow-hidden">
+              <button onclick="window.appActions.toggleStage('${stage.id}')" class="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition cursor-pointer">
+                <div class="min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    ${chip}
+                    <span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-pacific-50 text-pacific-700">${stage.badge}</span>
+                    <span class="text-[10px] font-semibold text-slate-400">${stageRangeLabel(win, stage.id)}</span>
+                  </div>
+                  <h3 class="mt-1.5 ${isCur ? 'text-base font-extrabold' : 'text-sm font-bold'} ${st === 'future' && !isCur ? 'text-slate-600' : 'text-slate-900'}">${stage.title}</h3>
+                  ${isCur || isOpen ? `<p class="text-xs text-slate-500 mt-1">${stage.summary}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <div class="text-right">
+                    <span class="text-xs font-bold ${pct === 100 ? 'text-emerald-600' : 'text-slate-600'}">${done}/${total}</span>
+                    <div class="w-14 sm:w-20 h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
+                      <div class="h-full ${pct === 100 ? 'bg-emerald-500' : 'bg-pacific-700'} rounded-full" style="width:${pct}%"></div>
+                    </div>
+                  </div>
+                  <svg class="w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
+                </div>
+              </button>
+              ${isOpen ? `
+                <div class="border-t border-slate-100 p-3.5 sm:p-4 space-y-2.5 bg-slate-50/50">
+                  ${stage.items.map(item => {
+                    const checked = !!prog[item.id];
+                    return `
+                      <div class="flex items-start gap-3 p-3 rounded-xl bg-white border ${checked ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'}">
+                        <input type="checkbox" ${checked ? 'checked' : ''} onchange="window.appActions.toggleTask('${item.id}')"
+                          class="mt-1 w-4 h-4 accent-pacific-700 rounded cursor-pointer shrink-0" />
+                        <div class="flex-1 min-w-0">
+                          <div class="flex flex-wrap items-center justify-between gap-2">
+                            <p class="text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-900'}">${item.title}</p>
+                            ${item.videoUrl ? `<a href="${item.videoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-pacific-700 bg-pacific-50 hover:bg-pacific-100 px-2.5 py-1 rounded-lg">▶ ${item.videoLabel}</a>` : ''}
+                          </div>
+                          <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.detail}</p>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
       return `
         <div class="space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
+          ${hero}
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div>
-              <h2 class="text-xl font-extrabold text-slate-900">Training Curriculum</h2>
-              <p class="text-xs sm:text-sm text-slate-500">Synced per dog: ${escapeHtml(dog.profile.name)}</p>
+              <h3 class="text-base font-extrabold text-slate-900">Full timeline</h3>
+              <p class="text-xs text-slate-500">Progress synced per dog: ${escapeHtml(dog.profile.name)}</p>
             </div>
             <div class="flex gap-2">
-              <button onclick="window.appActions.toggleAllStages(true)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Expand All</button>
-              <button onclick="window.appActions.toggleAllStages(false)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Collapse All</button>
+              <button onclick="window.appActions.toggleAllStages(true)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Expand all</button>
+              <button onclick="window.appActions.toggleAllStages(false)" class="px-3 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-xl cursor-pointer">Collapse all</button>
+            </div>
+          </div>
+          <div class="space-y-4">${rows}</div>
+        </div>
+      `;
+    }
+
+    // -------------------------------------------------------------------------
+    // AGE-WEEK ACTIVITY PLAN (Schedule tab). Wording follows the curriculum stages.
+    // -------------------------------------------------------------------------
+    const STAGE_ACTIVITY_PLAN = {
+      s1: {
+        daily: [],
+        weekly: [
+          'Puppy-proof cords and low surfaces; lock away meds, cleaners and toxic plants',
+          'Set up the YES space (vertical bars only) and a washable bed on the bedroom floor',
+          'Watch Pre-Placement Parts 1 & 2 and the Early Training presentation',
+          'Have approved chews ready: Kong, Nylabone, Benebone, plus a tug toy'
+        ],
+        holdOff: ['No balls, sticks or rawhide in the house']
+      },
+      s2: {
+        daily: [
+          'Load the marker: 2–3 sessions × 10 reps of "Yes" → treat',
+          'Gentle body, paw and mouth handling paired with kibble',
+          'Calm pause before lowering the food bowl; name game in a quiet room',
+          '5–10 min alone in the YES space with a stuffed Kong'
+        ],
+        weekly: [
+          'Keep visitors to a minimum for the first few days',
+          'A short car ride around the block with a stuffed Kong',
+          'Bedside night routine; after 3–4 nights start fading unneeded night trips'
+        ],
+        holdOff: ['Ground time only at home, your yard, or with familiar vaccinated dogs']
+      },
+      s3: {
+        daily: [
+          '2–3 short sessions: Follow Me, Leave It, tucked Sit & Down',
+          'Magnet training: reward calm; calmly withdraw attention for jumping or barking',
+          'Whistle-feed a meal (recall stages 1–2)',
+          'Body handling with kibble'
+        ],
+        weekly: [
+          'Carried outings: quiet malls, coffee shops, near escalators',
+          'Short car rides; keep building alone time in the YES space'
+        ],
+        holdOff: ['Ground time only at home, your yard, or with familiar vaccinated dogs']
+      },
+      s4: {
+        daily: [
+          'Leash on: end of leash = movement stops; redirect mouthing with "Touch"',
+          'Touch, Look and Settle practice',
+          '"Get Busy" on different surfaces: grass, concrete, gravel, turf'
+        ],
+        weekly: [
+          'On-ground low-risk outings: doctor\'s office, bank, coffee shop, quiet mall, new neighbourhoods',
+          'Polite greetings: calm sit before "Check It Out"'
+        ],
+        holdOff: ['No public transit or off-leash areas until vaccination #3 (week 17)']
+      },
+      s5: {
+        daily: [
+          'Loose-leash walking with rewards at your left pants seam',
+          'Sit at every door and wait for "Let\'s Go"',
+          'Collar-hold recalls with the "Free" release'
+        ],
+        weekly: [
+          'Short, positive escalator, elevator and stairs exposures',
+          'Quick grocery trips in light traffic'
+        ],
+        holdOff: ['Transit and off-leash areas wait until vaccination #3 at week 17']
+      },
+      s6: {
+        daily: [
+          'Practise "Under" and "Close" for transit',
+          'Controlled car loading: wait at the door, then "In"'
+        ],
+        weekly: [
+          '5+ public outings this week',
+          'Public transit (bus, SkyTrain, ferry), about 2× a month',
+          'Safe fenced off-lead exercise once home recall is ~90%',
+          'Around 5 months: move from 3 meals to 2 meals a day'
+        ],
+        holdOff: ['Avoid busy dog parks, pools, revolving doors and zoos']
+      },
+      s7: {
+        daily: [
+          'Work walks building toward 45 min without relieving',
+          'Long-duration settle in distracting venues'
+        ],
+        weekly: [
+          'From 7–8 months: obstacle work — down-curbs only, stairs, right-hand doors',
+          'Home alone up to 4 hours max',
+          'If skills slip (adolescence): lower distractions and raise rewards'
+        ],
+        holdOff: ['Don\'t stop at up-curbs', 'Females in heat: on-leash only (~21 days)']
+      },
+      s8: {
+        daily: ['Proof skills one D at a time: duration, distance or distraction'],
+        weekly: [
+          'Recall practice toward near-100%',
+          'Public Access Test readiness: jacket on = work, jacket off = off duty'
+        ],
+        holdOff: []
+      }
+    };
+
+    // Plan for the age-week that contains `at`: stage activities + everyday basics + dated events that week.
+    function getWeekPlan(dog, at = Date.now()) {
+      const win = getStageWindows(dog);
+      const stageId = getCurrentStageId(win, at);
+      const plan = STAGE_ACTIVITY_PLAN[stageId];
+      const p = dog.profile || {};
+      const dob = new Date((p.dob || '2026-10-23') + 'T00:00:00').getTime();
+      const placement = new Date((p.placementDate || '2026-12-18') + 'T00:00:00').getTime();
+      const ageWeek = Math.max(0, Math.floor((at - dob) / WEEK_MS));
+      const weekStart = dob + ageWeek * WEEK_MS;
+      const weekEnd = weekStart + WEEK_MS;
+      const ageMonths = (at - dob) / (30.4375 * DAY_MS);
+      const prePlacement = at < placement;
+
+      const basics = prePlacement ? [] : [
+        '"Get Busy" every 30–90 min and after sleep, meals and play (jacket off first)',
+        `Stimulating outing limit: ${Math.max(5, Math.round(ageMonths * 5))} min, up to 2×/day (5 min × age in months)`,
+        'One structured play session with an approved game'
+      ];
+      const basicsWeekly = prePlacement ? [] : ['7-point health check 2–3× this week'];
+
+      // Dated events falling in this age-week: program milestones (placement = week 8 baseline) + Foundation Classes.
+      const milestoneWeeks = [
+        [7, 'Pre-Placement Meeting'], [8, 'Placement Day!'], [9, 'Home visit with supervisor'],
+        [10, 'Vaccination #1 (Wed PM)'], [13, 'Vaccination #2 (Wed PM)'], [17, 'Vaccination #3 — full vax'],
+        [19, 'Foundation Classes complete → bi-weekly classes'], [22, 'Meal transition: 3 → 2 meals/day'],
+        [26, 'Participant phase begins'], [32, 'Obstacle work begins']
+      ];
+      const dated = [];
+      milestoneWeeks.forEach(([wk, label]) => {
+        const ts = placement + (wk - 8) * WEEK_MS;
+        if (ts >= weekStart && ts < weekEnd) dated.push({ ts, label });
+      });
+      FOUNDATION_CLASSES.forEach(fc => {
+        const ts = new Date(fc.at).getTime();
+        if (ts >= weekStart && ts < weekEnd) dated.push({ ts, label: `${fc.label}, ${new Date(ts).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' })} BC — prep jacket, kibble, leash, tug toy` });
+      });
+      dated.sort((a, b) => a.ts - b.ts);
+
+      return {
+        stageId, ageWeek, weekStart, weekEnd, prePlacement,
+        stage: CURRICULUM_STAGES.find(s => s.id === stageId),
+        daily: [...basics, ...plan.daily],
+        weekly: [...plan.weekly, ...basicsWeekly],
+        holdOff: plan.holdOff,
+        dated
+      };
+    }
+
+    function renderWeekPlan(dog) {
+      const now = Date.now();
+      const wp = getWeekPlan(dog, now);
+      const next = getWeekPlan(dog, wp.weekEnd + 1);
+      const name = escapeHtml(dog.profile.name);
+      const list = (items, icon) => items.map(t => `
+        <li class="flex gap-2.5 text-xs text-slate-700 leading-relaxed"><span class="shrink-0">${icon}</span><span>${escapeHtml(t)}</span></li>`).join('');
+      const heading = wp.prePlacement
+        ? `Before pickup · ${daysUntil(getStageWindows(dog).s1[1], now)} days to go`
+        : `Week ${wp.ageWeek} of age · ${fmtDay(wp.weekStart)} – ${fmtDay(wp.weekEnd - DAY_MS)}`;
+
+      return `
+        <div class="bg-white rounded-2xl border-2 border-gold-500/60 p-4 sm:p-5 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-gold-700">This week with ${name}</p>
+              <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${heading}</h3>
+              <button onclick="window.appActions.jumpToStage('${wp.stageId}')" class="text-xs font-semibold text-pacific-700 hover:underline cursor-pointer">${wp.stage.title} →</button>
+            </div>
+            <button onclick="window.appActions.downloadICS('age-plan')" class="px-3.5 py-2 rounded-xl bg-pacific-700 hover:bg-pacific-800 text-white text-xs font-bold cursor-pointer">🔔 Add weekly reminders</button>
+          </div>
+
+          ${wp.dated.length ? `
+            <div class="p-3 rounded-xl bg-gold-50 border border-gold-500/30 space-y-1.5">
+              <p class="text-[11px] font-extrabold uppercase text-gold-700">Dates this week</p>
+              ${wp.dated.map(d => `<p class="text-xs text-slate-800"><strong>${escapeHtml(new Date(d.ts).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' }))}</strong> · ${escapeHtml(d.label)}</p>`).join('')}
+            </div>` : ''}
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${wp.daily.length ? `
+              <div>
+                <p class="text-[11px] font-extrabold uppercase text-slate-400 mb-2">Every day</p>
+                <ul class="space-y-2">${list(wp.daily, '☀️')}</ul>
+              </div>` : ''}
+            <div>
+              <p class="text-[11px] font-extrabold uppercase text-slate-400 mb-2">${wp.prePlacement ? 'Before pickup' : 'This week'}</p>
+              <ul class="space-y-2">${list(wp.weekly, '📌')}</ul>
             </div>
           </div>
 
-          ${CURRICULUM_STAGES.map(stage => {
-            const isOpen = !!ui.openStages[stage.id];
-            const done = stage.items.filter(i => prog[i.id]).length;
-            const total = stage.items.length;
-            const pct = Math.round((done / total) * 100);
-            return `
-              <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <button onclick="window.appActions.toggleStage('${stage.id}')" class="w-full text-left p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition cursor-pointer">
-                  <div class="min-w-0 flex-1">
-                    <div class="flex flex-wrap items-center gap-2">
-                      <span class="px-2.5 py-0.5 text-[11px] font-bold rounded-full bg-pacific-50 text-pacific-700">${stage.badge}</span>
-                      <h3 class="text-sm sm:text-base font-bold text-slate-900">${stage.title}</h3>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1">${stage.summary}</p>
-                  </div>
-                  <div class="flex items-center gap-3 shrink-0">
-                    <div class="text-right hidden sm:block">
-                      <span class="text-xs font-bold ${pct === 100 ? 'text-emerald-600' : 'text-slate-600'}">${done}/${total}</span>
-                      <div class="w-20 h-1.5 bg-slate-100 rounded-full mt-1 overflow-hidden">
-                        <div class="h-full bg-pacific-700 rounded-full" style="width:${pct}%"></div>
-                      </div>
-                    </div>
-                    <svg class="w-5 h-5 text-slate-400 transition-transform ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
-                  </div>
-                </button>
-                ${isOpen ? `
-                  <div class="border-t border-slate-100 p-3.5 sm:p-4 space-y-2.5 bg-slate-50/50">
-                    ${stage.items.map(item => {
-                      const checked = !!prog[item.id];
-                      return `
-                        <div class="flex items-start gap-3 p-3 rounded-xl bg-white border ${checked ? 'border-emerald-200 bg-emerald-50/30' : 'border-slate-200'}">
-                          <input type="checkbox" ${checked ? 'checked' : ''} onchange="window.appActions.toggleTask('${item.id}')"
-                            class="mt-1 w-4 h-4 accent-pacific-700 rounded cursor-pointer shrink-0" />
-                          <div class="flex-1 min-w-0">
-                            <div class="flex flex-wrap items-center justify-between gap-2">
-                              <p class="text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-slate-900'}">${item.title}</p>
-                              ${item.videoUrl ? `<a href="${item.videoUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs font-bold text-pacific-700 bg-pacific-50 hover:bg-pacific-100 px-2.5 py-1 rounded-lg">▶ ${item.videoLabel}</a>` : ''}
-                            </div>
-                            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.detail}</p>
-                          </div>
-                        </div>
-                      `;
-                    }).join('')}
-                  </div>
-                ` : ''}
-              </div>
-            `;
-          }).join('')}
+          ${wp.holdOff.length ? `
+            <div class="p-3 rounded-xl bg-red-50 border border-red-100">
+              <p class="text-[11px] font-extrabold uppercase text-red-700 mb-1.5">Hold off / avoid</p>
+              <ul class="space-y-1.5">${list(wp.holdOff, '⛔')}</ul>
+            </div>` : ''}
+
+          ${next.stageId !== wp.stageId ? `
+            <p class="text-xs text-slate-500 border-t border-slate-100 pt-3"><strong class="text-slate-700">Coming up next week:</strong> ${next.stage.title}.</p>` : ''}
         </div>
       `;
+    }
+
+    // ICS text helpers (RFC 5545): escape special characters and fold long lines.
+    const icsText = (s) => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+    function icsFold(line) {
+      const out = [];
+      let rest = line;
+      while (rest.length > 73) { out.push(rest.slice(0, 73)); rest = ' ' + rest.slice(73); }
+      out.push(rest);
+      return out.join('\r\n');
+    }
+
+    // One reminder per age-week for the next 12 weeks, each listing that week's plan, with an alarm.
+    function buildAgePlanEvents(dog, fmt) {
+      const name = dog.profile?.name || 'Puppy';
+      const events = [];
+      const now = Date.now();
+      const first = getWeekPlan(dog, now);
+      for (let i = 0; i < 12; i++) {
+        const at = first.weekStart + i * WEEK_MS + 1;
+        const wp = getWeekPlan(dog, Math.max(at, now));
+        const start = new Date(i === 0 ? now + 60 * 60000 : wp.weekStart);
+        if (i > 0) start.setHours(8, 0, 0, 0);
+        const end = new Date(start.getTime() + 15 * 60000);
+        const lines = [];
+        if (wp.dated.length) lines.push('DATES:', ...wp.dated.map(d => `- ${new Date(d.ts).toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' })}: ${d.label}`), '');
+        if (wp.daily.length) lines.push('EVERY DAY:', ...wp.daily.map(t => `- ${t}`), '');
+        lines.push(wp.prePlacement ? 'BEFORE PICKUP:' : 'THIS WEEK:', ...wp.weekly.map(t => `- ${t}`));
+        if (wp.holdOff.length) lines.push('', 'HOLD OFF / AVOID:', ...wp.holdOff.map(t => `- ${t}`));
+        events.push({
+          uid: `age-plan-${dog.id}-w${wp.ageWeek}`,
+          start: fmt(start), end: fmt(end), rrule: '',
+          summary: wp.prePlacement ? `${name}: before-pickup checklist` : `${name}: week ${wp.ageWeek} activities`,
+          desc: lines.join('\n'),
+          alarm: true
+        });
+      }
+      return events;
     }
 
     // -------------------------------------------------------------------------
@@ -1530,6 +1923,8 @@
               <button onclick="window.appActions.setSchedulePhase('participant')" class="px-3 py-1.5 text-xs font-bold rounded-lg cursor-pointer ${!isObserver ? 'bg-white text-pacific-700 shadow-xs' : 'text-slate-600'}">Participant (6+ Mo)</button>
             </div>
           </div>
+
+          ${renderWeekPlan(dog)}
 
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
             <!-- Daily Quotas -->
@@ -1648,11 +2043,12 @@
     }
 
     // -------------------------------------------------------------------------
-    // TAB 4: QUICK REFERENCE HUB
+    // TAB 4: REFERENCE & VIDEOS (videos are a sub-tab)
     // -------------------------------------------------------------------------
-    function renderReference() {
+    function renderReference(dog) {
       const subTabs = [
         { id: 'cues', label: '24 Cues' },
+        { id: 'videos', label: `Videos (${VIDEO_LIBRARY.length})` },
         { id: 'rules', label: 'Rules & Toys' },
         { id: 'body', label: 'Body Language' },
         { id: 'care', label: 'Care & Grooming' },
@@ -1660,7 +2056,9 @@
       ];
 
       let body = '';
-      if (ui.refSubTab === 'cues') {
+      if (ui.refSubTab === 'videos') {
+        body = renderVideos(dog);
+      } else if (ui.refSubTab === 'cues') {
         const q = ui.cueSearch.toLowerCase();
         const list = OFFICIAL_CUES.filter(c => c.cue.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q));
         body = `
@@ -1800,7 +2198,7 @@
 
       return `
         <div class="space-y-4">
-          <h2 class="text-xl font-extrabold text-slate-900">Quick Reference Hub</h2>
+          <h2 class="text-xl font-extrabold text-slate-900">Reference &amp; Videos</h2>
           <div class="flex flex-wrap gap-1.5">
             ${subTabs.map(t => `
               <button onclick="window.appActions.setRefSubTab('${t.id}')" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer ${ui.refSubTab === t.id ? 'bg-pacific-700 text-white' : 'bg-white border border-slate-200 text-slate-700'}">${t.label}</button>
@@ -1812,7 +2210,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // TAB 5: OFFICIAL VIDEO LIBRARY
+    // REFERENCE SUB-TAB: OFFICIAL VIDEO LIBRARY
     // -------------------------------------------------------------------------
     function renderVideos(dog) {
       const watched = dog.watchedVideos || {};
@@ -1831,7 +2229,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-xl font-extrabold text-slate-900">Official Video Library</h2>
+                <h3 class="text-base font-extrabold text-slate-900">Official Video Library</h3>
                 <p class="text-xs text-slate-500">All ${VIDEO_LIBRARY.length} BC &amp; Alberta Guide Dogs training videos.</p>
               </div>
               <span class="text-sm font-extrabold text-pacific-700">${watchedCount}/${VIDEO_LIBRARY.length} Watched (${pct}%)</span>
@@ -2122,6 +2520,13 @@
         showToast(`Logged ${ui.pottyType} on ${ui.pottySurface}`);
       },
       toggleStage: (id) => { ui.openStages[id] = !ui.openStages[id]; renderAll(); },
+      jumpToStage: (id) => {
+        ui.activeTab = 'curriculum';
+        ui.openStages[id] = true;
+        renderAll();
+        requestAnimationFrame(() => document.getElementById('stage-' + id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      },
+      openVideos: () => { ui.activeTab = 'reference'; ui.refSubTab = 'videos'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); },
       toggleAllStages: (open) => { CURRICULUM_STAGES.forEach(s => ui.openStages[s.id] = open); renderAll(); },
       toggleTask: async (taskId) => {
         const dog = getActiveDog();

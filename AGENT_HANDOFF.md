@@ -111,3 +111,8 @@ Verified: rules tests (13/13), two-browser end-to-end against Auth+Firestore emu
 2. Tailwind is loaded from `cdn.tailwindcss.com` (not meant for production: slower, logs a warning). Fix as part of the Vite refactor, or with a one-off Tailwind CLI build.
 3. P2 backlog unchanged. Remaining P1: optional Vite refactor.
 4. Note: Foundation Class dates in the `sfc` stage are specific to the Seppy & Alexa litters.
+
+### 2026-12-10 — Timeline focus, weekly plan, Reference merge (v1.2)
+- **Timeline** opens on the puppy's current stage: a "You are here" card with an 8-segment stage strip, then all stages as a vertical timeline (current highlighted and auto-expanded; past stages show "Done" or "N to catch up"; future stages show "In N days" and date ranges). Stage windows come from `getStageWindows()`: Stage 1 until placement, Stage 2 the first week home, then age-in-weeks breakpoints 11/15/18/26/52.
+- **Schedule** starts with "This week with {dog}": the age-week's daily and weekly activities, dated events that week (program milestones + Foundation Classes) and hold-off cautions, from `STAGE_ACTIVITY_PLAN`. "Add weekly reminders" downloads an .ics with one alarmed event per age-week for the next 12 weeks. All .ics text is now escaped and line-folded.
+- **Videos** moved into Reference as a sub-tab; bottom nav is 4 tabs. The dashboard's "Videos Watched" card opens it.
