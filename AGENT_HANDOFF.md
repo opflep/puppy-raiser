@@ -116,3 +116,7 @@ Verified: rules tests (13/13), two-browser end-to-end against Auth+Firestore emu
 - **Timeline** opens on the puppy's current stage: a "You are here" card with an 8-segment stage strip, then all stages as a vertical timeline (current highlighted and auto-expanded; past stages show "Done" or "N to catch up"; future stages show "In N days" and date ranges). Stage windows come from `getStageWindows()`: Stage 1 until placement, Stage 2 the first week home, then age-in-weeks breakpoints 11/15/18/26/52.
 - **Schedule** starts with "This week with {dog}": the age-week's daily and weekly activities, dated events that week (program milestones + Foundation Classes) and hold-off cautions, from `STAGE_ACTIVITY_PLAN`. "Add weekly reminders" downloads an .ics with one alarmed event per age-week for the next 12 weeks. All .ics text is now escaped and line-folded.
 - **Videos** moved into Reference as a sub-tab; bottom nav is 4 tabs. The dashboard's "Videos Watched" card opens it.
+
+### 2026-12-11 — Firebase live + merge-safe sync (v1.3)
+- `public/firebase-config.js` now points at the `puppy-raiser` Firebase project (Anonymous + Google auth, Firestore with `firestore.rules` published by the owner). Verified on the live site with two browsers: join by code, sync both ways; test data deleted afterwards.
+- Saves are now field-level with atomic `increment` / `arrayUnion`, so concurrent or offline edits from co-raisers merge (see "How writes work" in `DATA_SCHEMA.md`). Verified with one phone offline and one online editing the same counter, log and checklist.

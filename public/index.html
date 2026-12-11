@@ -155,6 +155,7 @@
       onSnapshot,
       collection,
       arrayUnion,
+      increment,
       Timestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
@@ -629,7 +630,7 @@
       try { saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch { saved = null; }
       if (saved && saved.household && Array.isArray(saved.dogs)) {
         household = saved.household;
-        dogs = saved.dogs;
+        dogs = saved.dogs.map(normalizeDog);
         activeDogId = saved.activeDogId || dogs[0]?.id || null;
       } else {
         const hhId = 'hh_local';
@@ -712,7 +713,7 @@
 
     function recordMemberEmail(user) {
       if (!household || !user?.email || (household.memberEmails || []).includes(user.email)) return;
-      saveHouseholdPatch({ memberEmails: arrayUnion(user.email) });
+      saveHouseholdPatch({ memberEmails: patchOp.union(user.email) });
     }
 
     // ---- Cloud mode: household bootstrap & listeners -----------------------
@@ -808,7 +809,7 @@
         unsubDogs = onSnapshot(dogsCol(householdId),
           (querySnap) => {
             const list = [];
-            querySnap.forEach(d => list.push({ ...d.data(), id: d.id }));
+            querySnap.forEach(d => list.push(normalizeDog({ ...d.data(), id: d.id })));
             list.sort((a, b) => (a.createdAt || '').localeCompare(b.createdAt || ''));
             dogs = list;
             if (!activeDogId || !dogs.some(d => d.id === activeDogId)) {
@@ -892,29 +893,88 @@
       renderHeader();
     }
 
+    // Patches use dotted field paths ("quotas.daily.walks") so each save touches only
+    // the field it changes; co-raisers' simultaneous or offline edits then merge
+    // instead of overwriting each other. Counters and logs use atomic ops.
+    const patchOp = {
+      union: (...items) => ({ __op: 'union', items }),
+      inc: (by) => ({ __op: 'inc', by })
+    };
+
+    function toFirestorePatch(patch) {
+      return Object.fromEntries(Object.entries(patch).map(([k, v]) => [k,
+        v && v.__op === 'union' ? arrayUnion(...v.items)
+          : v && v.__op === 'inc' ? increment(v.by)
+          : v]));
+    }
+
+    function applyLocalPatch(target, patch) {
+      for (const [path, v] of Object.entries(patch)) {
+        const keys = path.split('.');
+        let obj = target;
+        for (const k of keys.slice(0, -1)) {
+          if (!obj[k] || typeof obj[k] !== 'object') obj[k] = {};
+          obj = obj[k];
+        }
+        const last = keys[keys.length - 1];
+        if (v && v.__op === 'union') {
+          const cur = Array.isArray(obj[last]) ? obj[last] : [];
+          const seen = new Set(cur.map(x => JSON.stringify(x)));
+          obj[last] = cur.concat(v.items.filter(x => !seen.has(JSON.stringify(x))));
+        } else if (v && v.__op === 'inc') {
+          obj[last] = (Number(obj[last]) || 0) + v.by;
+        } else {
+          obj[last] = v;
+        }
+      }
+    }
+
+    // Logs are appended atomically, so order them newest-first after every change.
+    const LOG_KEEP = { pottyLogs: 100, healthChecks: 40 };
+    function normalizeDog(d) {
+      if (d.quotas && Array.isArray(d.quotas.pottyLogs)) {
+        d.quotas.pottyLogs = d.quotas.pottyLogs.slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
+      }
+      if (Array.isArray(d.healthChecks)) {
+        d.healthChecks = d.healthChecks.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      }
+      return d;
+    }
+
     async function saveDogPatch(dogId, patch) {
       if (!dogId || !household) return;
       if (!isCloud()) {
         const d = dogs.find(x => x.id === dogId);
-        if (d) Object.assign(d, patch);
+        if (d) { applyLocalPatch(d, patch); normalizeDog(d); }
         persistLocal();
         renderAll();
         return;
       }
       if (!currentUser) return;
-      await withSyncStatus(() => updateDoc(dogRef(household.id, dogId), patch), 'Sync error — check connection');
+      await withSyncStatus(() => updateDoc(dogRef(household.id, dogId), toFirestorePatch(patch)), 'Sync error — check connection');
+    }
+
+    // Keep log arrays from growing without bound: once a log is well past its cap,
+    // rewrite it with the newest entries (rare, so the overwrite window is tiny).
+    async function trimLogsIfNeeded(dog) {
+      const potty = dog.quotas?.pottyLogs || [];
+      const checks = dog.healthChecks || [];
+      const patch = {};
+      if (potty.length > LOG_KEEP.pottyLogs * 1.5) patch['quotas.pottyLogs'] = potty.slice(0, LOG_KEEP.pottyLogs);
+      if (checks.length > LOG_KEEP.healthChecks * 1.5) patch.healthChecks = checks.slice(0, LOG_KEEP.healthChecks);
+      if (Object.keys(patch).length) await saveDogPatch(dog.id, patch);
     }
 
     async function saveHouseholdPatch(patch) {
       if (!household) return;
       if (!isCloud()) {
-        Object.assign(household, patch);
+        applyLocalPatch(household, patch);
         persistLocal();
         renderAll();
         return;
       }
       if (!currentUser) return;
-      await withSyncStatus(() => updateDoc(householdRef(household.id), { ...patch, updatedAt: new Date().toISOString() }), 'Failed to save household settings');
+      await withSyncStatus(() => updateDoc(householdRef(household.id), { ...toFirestorePatch(patch), updatedAt: new Date().toISOString() }), 'Failed to save household settings');
     }
 
     async function createDogRecord(dog) {
@@ -2490,15 +2550,13 @@
         const dog = getActiveDog();
         if (!dog) return;
         const fd = new FormData(e.target);
-        const updatedProfile = {
-          ...dog.profile,
-          name: fd.get('name'),
-          breed: fd.get('breed'),
-          status: fd.get('status'),
-          placementDate: fd.get('placementDate'),
-          dob: fd.get('dob')
-        };
-        await saveDogPatch(dog.id, { profile: updatedProfile });
+        await saveDogPatch(dog.id, {
+          'profile.name': fd.get('name'),
+          'profile.breed': fd.get('breed'),
+          'profile.status': fd.get('status'),
+          'profile.placementDate': fd.get('placementDate'),
+          'profile.dob': fd.get('dob')
+        });
         closeModal();
         showToast('Profile updated!');
       },
@@ -2515,8 +2573,9 @@
       logPotty: async () => {
         const dog = getActiveDog();
         if (!dog) return;
-        const logs = [{ time: new Date().toISOString(), type: ui.pottyType, surface: ui.pottySurface }, ...(dog.quotas?.pottyLogs || [])].slice(0, 30);
-        await saveDogPatch(dog.id, { quotas: { ...dog.quotas, pottyLogs: logs } });
+        const entry = { id: 'p_' + crypto.randomUUID().slice(0, 8), time: new Date().toISOString(), type: ui.pottyType, surface: ui.pottySurface };
+        await saveDogPatch(dog.id, { 'quotas.pottyLogs': patchOp.union(entry) });
+        trimLogsIfNeeded(getActiveDog() || dog);
         showToast(`Logged ${ui.pottyType} on ${ui.pottySurface}`);
       },
       toggleStage: (id) => { ui.openStages[id] = !ui.openStages[id]; renderAll(); },
@@ -2531,22 +2590,21 @@
       toggleTask: async (taskId) => {
         const dog = getActiveDog();
         if (!dog) return;
-        const next = { ...(dog.curriculumProgress || {}), [taskId]: !dog.curriculumProgress?.[taskId] };
-        await saveDogPatch(dog.id, { curriculumProgress: next });
+        await saveDogPatch(dog.id, { [`curriculumProgress.${taskId}`]: !dog.curriculumProgress?.[taskId] });
       },
       setSchedulePhase: (p) => { ui.schedulePhase = p; renderAll(); },
       adjustQuota: async (group, key, delta) => {
         const dog = getActiveDog();
         if (!dog) return;
         const cur = dog.quotas?.[group]?.[key] || 0;
-        const nextQuotas = { ...dog.quotas, [group]: { ...(dog.quotas?.[group] || {}), [key]: Math.max(0, cur + delta) } };
-        await saveDogPatch(dog.id, { quotas: nextQuotas });
+        if (cur + delta < 0) return;
+        await saveDogPatch(dog.id, { [`quotas.${group}.${key}`]: patchOp.inc(delta) });
       },
       resetQuota: async (group) => {
         const dog = getActiveDog();
         if (!dog) return;
         const empty = group === 'daily' ? { walks: 0, training: 0, play: 0 } : group === 'weekly' ? { outings: 0, offleash: 0, alone: 0, mall: 0 } : { obedience: 0, pdm: 0, transit: 0, downtown: 0, unique: 0 };
-        await saveDogPatch(dog.id, { quotas: { ...dog.quotas, [group]: empty } });
+        await saveDogPatch(dog.id, { [`quotas.${group}`]: empty });
         showToast(`Reset ${group} quotas`);
       },
       nextGame: () => { ui.gameIdx++; renderAll(); },
@@ -2555,9 +2613,9 @@
         const dog = getActiveDog();
         if (!dog) return;
         const count = Object.values(ui.healthDraft).filter(Boolean).length;
-        const nextChecks = [{ date: new Date().toISOString(), checkedCount: count || 7 }, ...(dog.healthChecks || [])].slice(0, 20);
         ui.healthDraft = {};
-        await saveDogPatch(dog.id, { healthChecks: nextChecks });
+        await saveDogPatch(dog.id, { healthChecks: patchOp.union({ id: 'h_' + crypto.randomUUID().slice(0, 8), date: new Date().toISOString(), checkedCount: count || 7 }) });
+        trimLogsIfNeeded(getActiveDog() || dog);
         showToast('7-Point Health Check logged!');
       },
       downloadICS,
@@ -2565,7 +2623,7 @@
       setCueSearch: (val) => { ui.cueSearch = val; renderAll(); },
       updateContact: async (k, val) => {
         if (!household) return;
-        await saveHouseholdPatch({ contacts: { ...(household.contacts || createDefaultContacts()), [k]: val } });
+        await saveHouseholdPatch({ [`contacts.${k}`]: val });
         showToast('Contact saved to household');
       },
       setVideoSearch: (val) => { ui.videoSearch = val; renderAll(); },
@@ -2574,8 +2632,7 @@
       toggleVideo: async (vid) => {
         const dog = getActiveDog();
         if (!dog) return;
-        const next = { ...(dog.watchedVideos || {}), [vid]: !dog.watchedVideos?.[vid] };
-        await saveDogPatch(dog.id, { watchedVideos: next });
+        await saveDogPatch(dog.id, { [`watchedVideos.${vid}`]: !dog.watchedVideos?.[vid] });
       },
       copyJoinCode: () => { if (household?.joinCode) copyText(household.joinCode, 'Join Code copied!'); },
       joinHouseholdByCode: async (e) => {

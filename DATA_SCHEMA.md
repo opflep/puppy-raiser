@@ -63,14 +63,16 @@ Anyone signed in may `get` one by its exact code; listing is denied. Only member
     "daily":   { "walks": 0, "training": 0, "play": 0 },
     "weekly":  { "outings": 0, "offleash": 0, "alone": 0, "mall": 0 },
     "monthly": { "obedience": 0, "pdm": 0, "transit": 0, "downtown": 0, "unique": 0 },
-    "pottyLogs": [ { "time": "2026-12-18T15:30:00.000Z", "type": "Pee | Poop | Both", "surface": "Grass | Concrete | Gravel | Turf" } ]
+    "pottyLogs": [ { "id": "p_1a2b3c4d", "time": "2026-12-18T15:30:00.000Z", "type": "Pee | Poop | Both", "surface": "Grass | Concrete | Gravel | Turf" } ]
   },
-  "healthChecks": [ { "date": "2026-12-18T16:00:00.000Z", "checkedCount": 7 } ],
+  "healthChecks": [ { "id": "h_1a2b3c4d", "date": "2026-12-18T16:00:00.000Z", "checkedCount": 7 } ],
   "watchedVideos": { "v12": true },
   "notes": ""
 }
 ```
-`id` and `householdId` must match the document path (enforced by rules). `pottyLogs` keeps the latest 30, `healthChecks` the latest 20.
+`id` and `householdId` must match the document path (enforced by rules).
+
+**How writes work (co-raiser safe):** every save updates only the field it changes, using dotted paths (e.g. `curriculumProgress.s2-1`, `quotas.daily.walks`, `profile.name`, `contacts.primaryVet`). Counters use `increment()`, and `pottyLogs` / `healthChecks` entries are appended with `arrayUnion()` (each has a unique `id`), so edits from two phones, including offline ones, merge instead of overwriting. Logs are stored unordered and sorted newest-first in the client; once a log grows past 1.5× its cap (100 potty logs, 40 health checks) the client rewrites it with the newest entries. Never write a whole `quotas`, `profile` or `contacts` object back from client state.
 
 ## 2. Local mode (`localStorage`)
 
