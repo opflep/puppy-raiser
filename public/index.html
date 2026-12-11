@@ -625,6 +625,16 @@
       }
     }
 
+    // Data saved in local mode before cloud sync was switched on (still in this browser).
+    const LOCAL_MIGRATED_KEY = 'puppyRaiser.local.v1.migrated';
+    function getStrandedLocalDogs() {
+      if (!isCloud() || localStorage.getItem(LOCAL_MIGRATED_KEY)) return [];
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null');
+        return Array.isArray(saved?.dogs) ? saved.dogs : [];
+      } catch { return []; }
+    }
+
     function initLocalMode() {
       let saved = null;
       try { saved = JSON.parse(localStorage.getItem(LOCAL_KEY) || 'null'); } catch { saved = null; }
@@ -2507,6 +2517,15 @@
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2">
             ${accountHtml}
           </div>
+          ${household && currentUser && getStrandedLocalDogs().length ? `
+            <div class="p-3.5 rounded-xl bg-gold-50 border border-gold-500/40 text-xs space-y-2">
+              <p class="font-extrabold text-slate-900">Data saved on this device before sync</p>
+              <p class="text-slate-600">${getStrandedLocalDogs().length} puppy profile${getStrandedLocalDogs().length > 1 ? 's were' : ' was'} saved on this phone before cloud sync was turned on. Bring ${getStrandedLocalDogs().length > 1 ? 'them' : 'it'} into this household so your co-raiser sees ${getStrandedLocalDogs().length > 1 ? 'them' : 'it'} too.</p>
+              <div class="flex flex-wrap gap-2">
+                <button onclick="window.appActions.importLocalData()" class="px-3 py-2 rounded-lg bg-pacific-700 text-white font-bold cursor-pointer">Bring over</button>
+                <button onclick="window.appActions.dismissLocalData()" class="px-3 py-2 rounded-lg bg-white border border-slate-200 text-slate-700 font-bold cursor-pointer">Not needed</button>
+              </div>
+            </div>` : ''}
           ${householdHtml}
           ${household ? backupHtml : ''}
           ${doneHtml}
@@ -2696,6 +2715,20 @@
             ? 'This website is not authorized in Firebase Auth settings'
             : 'Google sign-in failed', 'error');
         }
+      },
+      importLocalData: async () => {
+        if (!household) return;
+        const clean = getStrandedLocalDogs().slice(0, 20).map(d => sanitizeImportedDog(d, household.id)).filter(Boolean);
+        for (const d of clean) await createDogRecord(d);
+        localStorage.setItem(LOCAL_MIGRATED_KEY, new Date().toISOString());
+        if (clean[0]) { activeDogId = clean[0].id; saveActiveDogPref(activeDogId); }
+        closeModal();
+        renderAll();
+        showToast(`Brought over ${clean.length} profile${clean.length === 1 ? '' : 's'} — you can delete the blank "Puppy #1"`);
+      },
+      dismissLocalData: () => {
+        localStorage.setItem(LOCAL_MIGRATED_KEY, 'dismissed');
+        openSyncModal();
       },
       continueAsGuest: async () => {
         try {
