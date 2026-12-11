@@ -7,8 +7,10 @@
 // These values identify your Firebase project; they are not secrets. Access to
 // data is enforced by firestore.rules, so deploy those before going live.
 window.PUPPY_FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyB5QKQoLsrhf14dIp52brhoXA8BYW9nQwo",
+  authDomain: "puppy-raiser.firebaseapp.com",
+  projectId: "puppy-raiser",
+  storageBucket: "puppy-raiser.firebasestorage.app",
+  messagingSenderId: "441184517448",
+  appId: "1:441184517448:web:804db392874debf631877d"
 };
