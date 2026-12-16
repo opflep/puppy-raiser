@@ -66,13 +66,14 @@ Anyone signed in may `get` one by its exact code; listing is denied. Only member
     "pottyLogs": [ { "id": "p_1a2b3c4d", "time": "2026-12-18T15:30:00.000Z", "type": "Pee | Poop | Both", "surface": "Grass | Concrete | Gravel | Turf" } ]
   },
   "healthChecks": [ { "id": "h_1a2b3c4d", "date": "2026-12-18T16:00:00.000Z", "checkedCount": 7 } ],
+  "activityLogs": [ { "id": "a_1a2b3c4d", "act": "training", "time": "2026-12-28T21:00:00.000Z" } ],
   "watchedVideos": { "v12": true },
   "notes": ""
 }
 ```
 `id` and `householdId` must match the document path (enforced by rules).
 
-**How writes work (co-raiser safe):** every save updates only the field it changes, using dotted paths (e.g. `curriculumProgress.s2-1`, `quotas.daily.walks`, `profile.name`, `contacts.primaryVet`). Counters use `increment()`, and `pottyLogs` / `healthChecks` entries are appended with `arrayUnion()` (each has a unique `id`), so edits from two phones, including offline ones, merge instead of overwriting. Logs are stored unordered and sorted newest-first in the client; once a log grows past 1.5× its cap (100 potty logs, 40 health checks) the client rewrites it with the newest entries. Never write a whole `quotas`, `profile` or `contacts` object back from client state.
+**How writes work (co-raiser safe):** every save updates only the field it changes, using dotted paths (e.g. `curriculumProgress.s2-1`, `quotas.daily.walks`, `profile.name`, `contacts.primaryVet`). Counters use `increment()`, and `pottyLogs` / `healthChecks` / `activityLogs` entries are appended with `arrayUnion()` (each has a unique `id`), so edits from two phones, including offline ones, merge instead of overwriting. Logs are stored unordered and sorted newest-first in the client; once a log grows past 1.5× its cap (100 potty logs, 40 health checks, 400 activity logs) the client rewrites it with the newest entries. Never write a whole `quotas`, `profile` or `contacts` object back from client state.
 
 ## 2. Local mode (`localStorage`)
 
@@ -89,3 +90,5 @@ In cloud mode, Firestore's own persistent offline cache (IndexedDB) is used inst
 **Export** writes `{ "schemaVersion": 1, "household": {...}, "dogs": [...], "exportedAt": "..." }`.
 
 **Import** reads `dogs` only (max 20). Each dog is rebuilt field-by-field from the shape above: unknown fields are dropped, strings are length-capped, dates/enums are validated, and every imported dog gets a **new ID** in the current household. An import never overwrites an existing profile.
+
+**Activity logs and reminders:** `activityLogs[].act` is a key of `ACTIVITY_DEFS` in `index.html`; which activities show depends on the puppy's stage (`STAGE_LOG_ACTIVITIES`). Logging an activity also bumps its Schedule-tab counter (`quota`), and Undo removes the entry with `arrayRemove()` and decrements it. Reminder settings are per device in localStorage (`puppyRaiser.reminders.v1`), not synced.

@@ -1,6 +1,6 @@
 // Puppy Raiser Companion service worker: offline app shell.
 // Bump CACHE_VERSION when shipping changes to the shell files below.
-const CACHE_VERSION = 'prc-v7';
+const CACHE_VERSION = 'prc-v8';
 const SHELL = [
   './',
   './index.html',
@@ -54,6 +54,17 @@ self.addEventListener('fetch', (event) => {
         .then((res) => { if (res.ok || res.type === 'opaque') cache.put(req, res.clone()); return res; })
         .catch(() => cached);
       return cached || network;
+    })
+  );
+});
+
+// Tapping a reminder notification opens (or focuses) the app.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow('./');
     })
   );
 });

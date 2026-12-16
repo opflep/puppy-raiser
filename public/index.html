@@ -159,6 +159,7 @@
       onSnapshot,
       collection,
       arrayUnion,
+      arrayRemove,
       increment,
       Timestamp
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -210,11 +211,11 @@
     const CURRICULUM_STAGES = [
       {
         id: 's1', title: 'Stage 1: Pre-Placement & Home Prep', badge: 'Pre-Placement',
-        summary: 'Prepare a safe, climb-proof YES Space and complete foundational pre-placement videos.',
+        summary: 'Prepare a safe, climb-proof Safe Space and complete foundational pre-placement videos.',
         items: [
           { id: 's1-1', title: 'Puppy-proof cables, cords & low surfaces', detail: 'Secure electrical cords, remove coins/jewellery/small items, clear low coffee tables.' },
           { id: 's1-2', title: 'Lock away meds, cleaners & toxic plants', detail: 'Check indoor/outdoor plants, block cat litter boxes and other pets\' bowls.' },
-          { id: 's1-3', title: 'Set up the "YES Space"', detail: 'Vertical bars ONLY (no horizontal rungs or mesh to climb), easy-clean waterproof floor, water bowl, near family activity.' },
+          { id: 's1-3', title: 'Set up the "Safe Space"', detail: 'Vertical bars ONLY (no horizontal rungs or mesh to climb), easy-clean waterproof floor, water bowl, near family activity.' },
           { id: 's1-4', title: 'Bedroom floor bed & approved chews', detail: 'Washable floor bed beside your bed (never on furniture) + Kong/Nylabone/Benebone.' },
           { id: 's1-5', title: 'Watch Pre-Placement Part 1 & 2 + Early Training', detail: 'Complete Gwinna\'s pre-placement presentations before pickup day.', videoUrl: 'https://youtu.be/wNLwI8txS_s', videoLabel: 'Pre-Placement Pt. 1' }
         ]
@@ -225,11 +226,11 @@
         items: [
           { id: 's2-1', title: 'Limit visitors for the first few days', detail: 'Keep the environment quiet while your puppy bonds with your household.' },
           { id: 's2-2', title: 'Take out every 30–90 min with "Get Busy"', detail: 'Relieve on-leash 90% of the time, ring bell at door, reward immediately after.', videoUrl: 'https://youtu.be/oeaHw-Q4BWE', videoLabel: 'Get Busy' },
-          { id: 's2-3', title: 'Leash on indoors outside YES space', detail: 'Keep a light leash attached for calm guidance; sit on the floor to bond and play.' },
+          { id: 's2-3', title: 'Leash on indoors outside Safe Space', detail: 'Keep a light leash attached for calm guidance; sit on the floor to bond and play.' },
           { id: 's2-4', title: 'Load Marker "Yes" (2–3 sessions × 10 reps)', detail: 'Say "Yes" then immediately deliver a treat—no behavior required yet.', videoUrl: 'https://youtube.com/shorts/LHcueUbKxWE?feature=share', videoLabel: 'Loading Marker' },
           { id: 's2-5', title: 'Calm waiting for food & Name recognition', detail: 'Short calm pauses before lowering bowl; Name recognition in a quiet room (2–3 reps × 3–4/day).' },
           { id: 's2-6', title: 'Gentle body, paw & mouth/gums handling', detail: 'Pair calm touch with kibble daily to build cooperative care habits.', videoUrl: 'https://youtu.be/-tGSNXnb8xU', videoLabel: 'Body Handling' },
-          { id: 's2-7', title: 'Short car rides & brief alone time', detail: 'Around the block with a stuffed Kong; 5–10 min alone in YES space (build up to max 4 hrs).', videoUrl: 'https://youtu.be/mMKJ2Nlp5OY', videoLabel: 'In the Car' },
+          { id: 's2-7', title: 'Short car rides & brief alone time', detail: 'Around the block with a stuffed Kong; 5–10 min alone in Safe Space (build up to max 4 hrs).', videoUrl: 'https://youtu.be/mMKJ2Nlp5OY', videoLabel: 'In the Car' },
           { id: 's2-8', title: 'Bedside night setup & fade night outings', detail: 'Boring potty trips only; after 3–4 nights begin fading unnecessary night outings.' }
         ]
       },
@@ -333,12 +334,16 @@
       { cue: 'Off', desc: 'Keep all four paws on the floor (off furniture, counters, or people).' },
       { cue: 'Heel', desc: 'Walk closely at handler\'s left side, matching pace.' },
       { cue: 'Close', desc: 'Tuck tightly beside or between handler\'s legs (transit, elevators, tight spaces).' },
-      { cue: 'Bed', desc: 'Go to and settle on designated mat or dog bed (stationing).' },
+      { cue: 'Place (Bed)', desc: 'Go to the bed or mat and stay there until released (stationing).' },
       { cue: 'Steady', desc: 'Slow down pace (stairs, slippery floors, or tight approaches).' },
       { cue: 'Out', desc: 'Exit a room, vehicle, or space calmly.' },
       { cue: 'Check It Out', desc: 'Permission to calmly investigate a novel object or greet politely.' },
       { cue: 'No', desc: 'Calm informational interruption — never harsh or intimidating.' },
-      { cue: 'Oopsie', desc: 'Light, neutral no-reward marker when puppy makes a small mistake.' }
+      { cue: 'Oopsie', desc: 'Light, neutral no-reward marker when puppy makes a small mistake.' },
+      { cue: 'Uh-Uh', desc: 'Puppy did something not allowed — they are removed from the situation or the item is taken away.' },
+      { cue: 'Hup-Up', desc: 'While loose-leash walking: pick up the pace.' },
+      { cue: 'Perch', desc: 'Put both front paws up on the item you point to.' },
+      { cue: 'Switch', desc: 'Move to your right side to pass a distraction; pair with a "1, 2, 3, treat" count.' }
     ];
 
     const BODY_LANGUAGE_STATES = [
@@ -501,7 +506,12 @@
       { id: 'v117', cat: 'Core Foundations & Positions', title: 'Treat Delivery (Foundation Class 1)', url: 'https://youtu.be/HF2x-3UNwzQ' },
       { id: 'v118', cat: 'House Manners, Settling & Handling', title: '"I Spy" Body Handling (Foundation Class 1)', url: 'https://youtu.be/mYZGog9h0hk' },
       { id: 'v119', cat: 'House Manners, Settling & Handling', title: '"Be a Tree" (Foundation Class 1)', url: 'https://youtu.be/Tjl0BC41yvQ' },
-      { id: 'v120', cat: 'Core Foundations & Positions', title: 'Sit (Foundation Class 1)', url: 'https://youtu.be/dYKr5jzG5hY' }
+      { id: 'v120', cat: 'Core Foundations & Positions', title: 'Sit (Foundation Class 1)', url: 'https://youtu.be/dYKr5jzG5hY' },
+      { id: 'v121', cat: 'Impulse Control & Distractions', title: 'Switch', url: 'https://youtu.be/Qjg_67J5vRk' },
+      { id: 'v122', cat: 'Leash Walking & Follow Me', title: 'How to Hold the Leash', url: 'https://youtu.be/srrIcf8bWEs' },
+      { id: 'v123', cat: 'Pre-Placement & Presentations', title: "It's Not the Dog, It's the Leash (Presentation)", url: 'https://youtu.be/f-VCQ1rVJJc' },
+      { id: 'v124', cat: 'Pre-Placement & Presentations', title: 'Partners in Crime (Presentation)', url: 'https://youtu.be/xGJs41cKWBk' },
+      { id: 'v125', cat: 'Pre-Placement & Presentations', title: 'Guide Dog Training (Presentation)', url: 'https://youtu.be/Ny8uzY_AKo4' }
     ];
 
     // =========================================================================
@@ -544,10 +554,10 @@
         directorPhone: '778-991-0839',
         eastVanClass: '700 Templeton Drive (Mon 10:00 AM)',
         ladnerClass: '7061 Ladner Trunk Rd (Fri 10:00 AM)',
-        primaryVet: '',
-        primaryVetPhone: '',
-        emergencyVet: '',
-        emergencyVetPhone: '',
+        primaryVet: 'Scottsdale Veterinary Hospital, 7072 120 St, Surrey',
+        primaryVetPhone: '604-590-2121',
+        emergencyVet: 'Canada West Veterinary Specialists, 1988 Kootenay St, Vancouver',
+        emergencyVetPhone: '604-473-4882',
         poisonControl: '1-888-426-4435'
       };
     }
@@ -581,6 +591,7 @@
           pottyLogs: []
         },
         healthChecks: [],
+        activityLogs: [],
         watchedVideos: {},
         notes: ''
       };
@@ -912,12 +923,14 @@
     // instead of overwriting each other. Counters and logs use atomic ops.
     const patchOp = {
       union: (...items) => ({ __op: 'union', items }),
+      remove: (...items) => ({ __op: 'remove', items }),
       inc: (by) => ({ __op: 'inc', by })
     };
 
     function toFirestorePatch(patch) {
       return Object.fromEntries(Object.entries(patch).map(([k, v]) => [k,
         v && v.__op === 'union' ? arrayUnion(...v.items)
+          : v && v.__op === 'remove' ? arrayRemove(...v.items)
           : v && v.__op === 'inc' ? increment(v.by)
           : v]));
     }
@@ -935,6 +948,9 @@
           const cur = Array.isArray(obj[last]) ? obj[last] : [];
           const seen = new Set(cur.map(x => JSON.stringify(x)));
           obj[last] = cur.concat(v.items.filter(x => !seen.has(JSON.stringify(x))));
+        } else if (v && v.__op === 'remove') {
+          const drop = new Set(v.items.map(x => JSON.stringify(x)));
+          obj[last] = (Array.isArray(obj[last]) ? obj[last] : []).filter(x => !drop.has(JSON.stringify(x)));
         } else if (v && v.__op === 'inc') {
           obj[last] = (Number(obj[last]) || 0) + v.by;
         } else {
@@ -944,13 +960,16 @@
     }
 
     // Logs are appended atomically, so order them newest-first after every change.
-    const LOG_KEEP = { pottyLogs: 100, healthChecks: 40 };
+    const LOG_KEEP = { pottyLogs: 100, healthChecks: 40, activityLogs: 400 };
     function normalizeDog(d) {
       if (d.quotas && Array.isArray(d.quotas.pottyLogs)) {
         d.quotas.pottyLogs = d.quotas.pottyLogs.slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
       }
       if (Array.isArray(d.healthChecks)) {
         d.healthChecks = d.healthChecks.slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
+      }
+      if (Array.isArray(d.activityLogs)) {
+        d.activityLogs = d.activityLogs.slice().sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
       }
       return d;
     }
@@ -976,6 +995,8 @@
       const patch = {};
       if (potty.length > LOG_KEEP.pottyLogs * 1.5) patch['quotas.pottyLogs'] = potty.slice(0, LOG_KEEP.pottyLogs);
       if (checks.length > LOG_KEEP.healthChecks * 1.5) patch.healthChecks = checks.slice(0, LOG_KEEP.healthChecks);
+      const acts = dog.activityLogs || [];
+      if (acts.length > LOG_KEEP.activityLogs * 1.5) patch.activityLogs = acts.slice(0, LOG_KEEP.activityLogs);
       if (Object.keys(patch).length) await saveDogPatch(dog.id, patch);
     }
 
@@ -1068,6 +1089,9 @@
         healthChecks: (Array.isArray(raw.healthChecks) ? raw.healthChecks : []).slice(0, 20)
           .map(c => ({ date: isoOrNull(c?.date), checkedCount: Math.min(7, clampNum(c?.checkedCount)) }))
           .filter(c => c.date),
+        activityLogs: (Array.isArray(raw.activityLogs) ? raw.activityLogs : []).slice(0, LOG_KEEP.activityLogs)
+          .map(l => ({ id: 'a_' + crypto.randomUUID().slice(0, 8), act: Object.hasOwn(ACTIVITY_DEFS, l?.act) ? l.act : null, time: isoOrNull(l?.time) }))
+          .filter(l => l.act && l.time),
         watchedVideos: pickBools(raw.watchedVideos, videoIds),
         notes: clampStr(raw.notes, 5000)
       };
@@ -1227,6 +1251,10 @@
       } else if (type === 'age-plan') {
         if (!dog) return;
         events = buildAgePlanEvents(dog, fmt);
+      } else if (type === 'reminders') {
+        if (!dog) return;
+        events = buildReminderEvents(dog, fmt);
+        if (!events.length) { showToast('No activity reminders to add yet', 'info'); return; }
       } else if (type === 'daily-train') {
         const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 18, 0, 0);
         const end = new Date(d.getTime() + 15 * 60000);
@@ -1257,7 +1285,9 @@
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      showToast(type === 'age-plan' ? '12 weekly reminders downloaded — open the file to add them' : 'Calendar (.ics) file downloaded!');
+      showToast(type === 'age-plan' ? '12 weekly reminders downloaded — open the file to add them'
+        : type === 'reminders' ? `${events.length} reminder series downloaded — open the file to add them`
+        : 'Calendar (.ics) file downloaded!');
     }
 
     // =========================================================================
@@ -1379,6 +1409,13 @@
         lastPottyText = hrs > 0 ? `${hrs}h ${mins % 60}m ago (${what})` : `${mins}m ago (${what})`;
       }
 
+      const pottyEvery = loadReminderSettings().pottyMin || POTTY_INTERVAL[getCurrentStageId(getStageWindows(dog))];
+      let nextPottyText = '';
+      if (pottyLogs.length && pottyEvery) {
+        const left = Math.round((new Date(pottyLogs[0].time).getTime() + pottyEvery * 60000 - Date.now()) / 60000);
+        nextPottyText = left > 0 ? `Next trip in ~${left} min (every ${pottyEvery} min at this stage)` : `Due now — every ${pottyEvery} min at this stage`;
+      }
+
       return `
         <div class="space-y-5">
           <!-- Hero Card -->
@@ -1446,12 +1483,15 @@
             </button>
           </div>
 
+          ${renderActivityLogger(dog)}
+
           <!-- Quick Potty / "Get Busy" Logger -->
           <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
               <div>
                 <h3 class="text-base font-bold text-slate-900">Quick "Get Busy" Logger</h3>
-                <p class="text-xs text-slate-500">Remember: 30–90 min rule, 90% on-leash, jacket OFF first.</p>
+                <p class="text-xs text-slate-500">Remember: 90% on-leash, ring the bell, jacket OFF first.</p>
+                ${nextPottyText ? `<p class="text-xs font-semibold text-gold-700 mt-0.5">${nextPottyText}</p>` : ''}
               </div>
               <span class="text-xs font-bold px-3 py-1 rounded-full bg-pacific-50 text-pacific-700 border border-pacific-100">Last: ${lastPottyText}</span>
             </div>
@@ -1724,7 +1764,7 @@
         daily: [],
         weekly: [
           'Puppy-proof cords and low surfaces; lock away meds, cleaners and toxic plants',
-          'Set up the YES space (vertical bars only) and a washable bed on the bedroom floor',
+          'Set up the Safe Space (vertical bars only) and a washable bed on the bedroom floor',
           'Watch Pre-Placement Parts 1 & 2 and the Early Training presentation',
           'Have approved chews ready: Kong, Nylabone, Benebone, plus a tug toy'
         ],
@@ -1732,13 +1772,15 @@
       },
       s2: {
         daily: [
+          'Out on leash to "Get Busy" every 20–30 min at first; ring the bell each time',
           'Load the marker: 2–3 sessions × 10 reps of "Yes" → treat',
           'Gentle body, paw and mouth handling paired with kibble',
           'Calm pause before lowering the food bowl; name game in a quiet room',
-          '5–10 min alone in the YES space with a stuffed Kong'
+          '5–10 min alone in the Safe Space with a stuffed Kong'
         ],
         weekly: [
-          'Keep visitors to a minimum for the first few days',
+          'Limit visitors to about 4 people this first week',
+          'Leash may drag indoors only while you supervise; otherwise use the Safe Space',
           'A short car ride around the block with a stuffed Kong',
           'Bedside night routine; after 3–4 nights start fading unneeded night trips'
         ],
@@ -1753,7 +1795,7 @@
         ],
         weekly: [
           'Carried outings: quiet malls, coffee shops, near escalators',
-          'Short car rides; keep building alone time in the YES space'
+          'Short car rides; keep building alone time in the Safe Space'
         ],
         holdOff: ['Ground time only at home, your yard, or with familiar vaccinated dogs']
       },
@@ -1815,6 +1857,287 @@
         holdOff: []
       }
     };
+
+
+    // -------------------------------------------------------------------------
+    // ACTIVITY LOGGER: what to do (and log) at each stage, from the handbook.
+    // per: the period the target counts over. times: when a reminder may nudge.
+    // quota: the Schedule-tab counter that logging also bumps.
+    // -------------------------------------------------------------------------
+    const ACTIVITY_DEFS = {
+      marker:    { label: 'Load the marker', icon: '✅', per: 'day', target: 3, times: ['08:30', '13:00', '18:30'], tip: '10 reps of "Yes" → treat per session', quota: 'daily.training' },
+      training:  { label: 'Training session', icon: '🎯', per: 'day', target: 3, times: ['08:30', '13:00', '18:30'], tip: '5–10 min: Follow Me, Leave It, tucked Sit & Down', quota: 'daily.training' },
+      recall:    { label: 'Name & whistle recall game', icon: '📣', per: 'day', target: 3, times: ['09:30', '15:00', '19:00'], tip: '2–3 reps each, 3–4 sessions a day' },
+      handling:  { label: 'Body handling & mouth', icon: '🐾', per: 'day', target: 1, times: ['19:30'], tip: 'Paws, ears, mouth — brief, paired with kibble' },
+      alone:     { label: 'Alone time in the Safe Space', icon: '🏠', per: 'day', target: 1, times: ['11:00'], tip: 'Start at 5–10 min with a Kong; max 4 hrs', quota: 'weekly.alone' },
+      play:      { label: 'Structured play', icon: '🧸', per: 'day', target: 1, times: ['17:00'], tip: 'Fetch with rules, find the toy, sniff games' },
+      carride:   { label: 'Short car ride', icon: '🚗', per: 'week', target: 3, times: ['16:00'], tip: 'Around the block, someone sitting with the pup' },
+      carried:   { label: 'Carried outing', icon: '👜', per: 'week', target: 5, times: ['10:30'], tip: 'Quiet mall, coffee shop, near escalators', quota: 'weekly.outings' },
+      outing:    { label: 'Public outing', icon: '🏙️', per: 'week', target: 5, times: ['10:30'], tip: 'Vaccine-appropriate places; 5 min × age in months', quota: 'weekly.outings' },
+      leash:     { label: 'Leash walk', icon: '🦮', per: 'day', target: 2, times: ['08:00', '17:30'], tip: 'End of leash = movement stops; reward on your left', quota: 'daily.walks' },
+      surfaces:  { label: '"Get Busy" on a new surface', icon: '🪨', per: 'day', target: 1, times: ['12:00'], tip: 'Concrete, gravel, turf — not just grass' },
+      settle:    { label: 'Settle practice', icon: '🧘', per: 'day', target: 1, times: ['14:00'], tip: 'Step on the leash; quietly reward calm' },
+      doors:     { label: 'Sit at doors & car loading', icon: '🚪', per: 'day', target: 1, times: ['12:30'], tip: 'Wait for "Let\'s Go" or "In"' },
+      mall:      { label: 'Escalator, elevator or stairs', icon: '🛗', per: 'week', target: 2, times: ['10:30'], tip: 'Short, positive exposures', quota: 'weekly.mall' },
+      transit:   { label: 'Public transit ride', icon: '🚌', per: 'month', target: 2, times: ['10:00'], tip: 'Short, quiet rides first; "Close" or under the seat', quota: 'monthly.transit' },
+      offleash:  { label: 'Safe off-lead exercise', icon: '🌲', per: 'week', target: 3, times: ['16:00'], tip: 'Fenced or away from roads; ~90% recall at home first', quota: 'weekly.offleash' },
+      workwalk:  { label: 'Work walk', icon: '🦺', per: 'day', target: 1, times: ['09:00'], tip: 'Build toward 45 min without relieving', quota: 'daily.walks' },
+      obstacles: { label: 'Curbs, stairs & doors', icon: '🚸', per: 'day', target: 1, times: ['10:00'], tip: 'Sit at down-curbs, never at up-curbs' },
+      proofing:  { label: 'Proofing session', icon: '🏅', per: 'day', target: 1, times: ['18:00'], tip: 'One D at a time: duration, distance or distraction', quota: 'daily.training' },
+      teeth:     { label: 'Teeth & grooming', icon: '🪥', per: 'week', target: 2, times: ['19:30'], tip: 'Dog toothpaste only; nails a few at a time' },
+      health:    { label: '7-point health check', icon: '🩺', per: 'week', target: 2, times: ['19:00'], tip: 'Eyes, ears, mouth, skin, body, paws, movement' }
+    };
+
+    const STAGE_LOG_ACTIVITIES = {
+      s1: [],
+      s2: ['marker', 'handling', 'alone', 'play', 'carride', 'health'],
+      s3: ['training', 'recall', 'handling', 'alone', 'play', 'carried', 'carride', 'health'],
+      s4: ['training', 'leash', 'surfaces', 'settle', 'alone', 'play', 'outing', 'teeth', 'health'],
+      s5: ['leash', 'training', 'doors', 'recall', 'alone', 'play', 'outing', 'mall', 'teeth', 'health'],
+      s6: ['leash', 'training', 'alone', 'play', 'outing', 'offleash', 'mall', 'transit', 'teeth', 'health'],
+      s7: ['workwalk', 'settle', 'obstacles', 'alone', 'play', 'outing', 'offleash', 'transit', 'teeth', 'health'],
+      s8: ['workwalk', 'proofing', 'obstacles', 'play', 'outing', 'offleash', 'transit', 'teeth', 'health']
+    };
+
+    // Minutes between "Get Busy" trips by stage (handbook: every 20–30 min at first).
+    const POTTY_INTERVAL = { s1: 0, s2: 30, s3: 45, s4: 60, s5: 90, s6: 120, s7: 150, s8: 180 };
+
+    const PER_LABEL = { day: 'today', week: 'this week', month: 'this month' };
+
+    function periodStart(per, at = new Date()) {
+      const d = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+      if (per === 'week') d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); // Monday
+      if (per === 'month') d.setDate(1);
+      return d.getTime();
+    }
+
+    function countActivity(dog, act, per, at = new Date()) {
+      const from = periodStart(per, at);
+      if (act === 'health') return (dog.healthChecks || []).filter(c => new Date(c.date).getTime() >= from).length;
+      return (dog.activityLogs || []).filter(l => l.act === act && new Date(l.time).getTime() >= from).length;
+    }
+
+    function stageActivities(dog, at = Date.now()) {
+      const sid = getCurrentStageId(getStageWindows(dog), at);
+      return { sid, acts: (STAGE_LOG_ACTIVITIES[sid] || []).filter(k => ACTIVITY_DEFS[k]) };
+    }
+
+    function lastPottyTs(dog) {
+      const l = (dog.quotas?.pottyLogs || [])[0];
+      return l ? new Date(l.time).getTime() : 0;
+    }
+
+    function renderActivityLogger(dog) {
+      const now = new Date();
+      const { sid, acts } = stageActivities(dog, now.getTime());
+      const stage = CURRICULUM_STAGES.find(s => s.id === sid);
+      const rs = loadReminderSettings();
+      const remindBtn = `<button onclick="window.appActions.openReminders()" class="px-3 py-1.5 rounded-xl text-xs font-bold cursor-pointer border ${rs.on ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-white text-slate-600 border-slate-200'}">🔔 Reminders ${rs.on ? 'on' : 'off'}</button>`;
+
+      if (sid === 's1') {
+        const first = STAGE_LOG_ACTIVITIES.s2.map(k => `${ACTIVITY_DEFS[k].icon} ${ACTIVITY_DEFS[k].label}`).join(' · ');
+        return `
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-base font-bold text-slate-900">Daily Activities</h3>
+              ${remindBtn}
+            </div>
+            <p class="text-xs text-slate-500 mt-1.5">Logging starts on pickup day (${escapeHtml(dog.profile.placementDate)}). First week: ${escapeHtml(first)}.</p>
+          </div>`;
+      }
+
+      const rows = acts.map(k => {
+        const a = ACTIVITY_DEFS[k];
+        const n = countActivity(dog, k, a.per, now);
+        const done = n >= a.target;
+        return `
+          <div class="flex items-center gap-3 p-2.5 rounded-xl border ${done ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200/80'}">
+            <span class="text-lg shrink-0" aria-hidden="true">${a.icon}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug">${escapeHtml(a.label)}</p>
+              <p class="text-[11px] text-slate-500 leading-snug">${escapeHtml(a.tip)}</p>
+            </div>
+            <span class="text-[11px] font-extrabold shrink-0 ${done ? 'text-emerald-700' : 'text-slate-500'}">${n}/${a.target} <span class="font-semibold">${PER_LABEL[a.per]}</span></span>
+            <button onclick="window.appActions.logActivity('${k}')" aria-label="Log ${escapeHtml(a.label)}" class="w-9 h-9 rounded-xl ${done ? 'bg-emerald-600' : 'bg-pacific-700'} text-white font-extrabold cursor-pointer shrink-0">+</button>
+          </div>`;
+      }).join('');
+
+      const recent = (dog.activityLogs || []).slice(0, 3);
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-base font-bold text-slate-900">Today's Activities</h3>
+              <button onclick="window.appActions.jumpToStage('${sid}')" class="text-xs font-semibold text-pacific-700 hover:underline cursor-pointer">${escapeHtml(stage?.title || '')} →</button>
+            </div>
+            ${remindBtn}
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${rows}</div>
+          ${recent.length ? `
+            <div class="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+              <span class="font-bold uppercase text-slate-400">Recent</span>
+              ${recent.map((l, i) => `<span>${ACTIVITY_DEFS[l.act]?.icon || '•'} ${escapeHtml(ACTIVITY_DEFS[l.act]?.label || l.act)} · ${escapeHtml(new Date(l.time).toLocaleTimeString('en-CA', { hour: 'numeric', minute: '2-digit' }))}${i === 0 ? ` <button onclick="window.appActions.undoActivity('${escapeHtml(l.id)}')" class="font-bold text-red-600 hover:underline cursor-pointer">Undo</button>` : ''}</span>`).join('')}
+            </div>` : ''}
+        </div>`;
+    }
+
+    // -------------------------------------------------------------------------
+    // REMINDERS: per-device settings, in-app + system notifications, calendar export
+    // -------------------------------------------------------------------------
+    const REMINDER_KEY = 'puppyRaiser.reminders.v1';
+    const REMINDER_FIRED_KEY = 'puppyRaiser.reminders.fired';
+
+    function loadReminderSettings() {
+      let st = {};
+      try { st = JSON.parse(localStorage.getItem(REMINDER_KEY) || '{}') || {}; } catch { st = {}; }
+      return {
+        on: !!st.on,
+        potty: st.potty !== false,
+        pottyMin: Number(st.pottyMin) || 0, // 0 = by stage
+        muted: st.muted && typeof st.muted === 'object' ? st.muted : {},
+        quietFrom: /^\d\d:\d\d$/.test(st.quietFrom) ? st.quietFrom : '21:30',
+        quietTo: /^\d\d:\d\d$/.test(st.quietTo) ? st.quietTo : '07:00'
+      };
+    }
+    function saveReminderSettings(st) {
+      localStorage.setItem(REMINDER_KEY, JSON.stringify(st));
+    }
+
+    const atTime = (hhmm, base = new Date()) => {
+      const [h, m] = hhmm.split(':').map(Number);
+      return new Date(base.getFullYear(), base.getMonth(), base.getDate(), h, m).getTime();
+    };
+
+    function inQuietHours(st, now = new Date()) {
+      const t = now.getHours() * 60 + now.getMinutes();
+      const toMin = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
+      const a = toMin(st.quietFrom), b = toMin(st.quietTo);
+      return a <= b ? (t >= a && t < b) : (t >= a || t < b);
+    }
+
+    function notificationsSupported() {
+      return 'Notification' in window && 'serviceWorker' in navigator;
+    }
+
+    async function showReminder(title, body, tag) {
+      if (document.visibilityState === 'visible') {
+        showToast(`🔔 ${title} — ${body}`, 'info');
+        return;
+      }
+      if (!notificationsSupported() || Notification.permission !== 'granted') return;
+      const opts = { body, tag, renotify: true, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+      try {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) { await reg.showNotification(title, opts); return; }
+      } catch (e) { /* fall through */ }
+      try { new Notification(title, opts); } catch (e) { /* not allowed here */ }
+    }
+
+    // Due reminders for one dog at `now`, each with a stable key so it fires once.
+    function dueReminders(dog, st, now = new Date()) {
+      const out = [];
+      const { sid, acts } = stageActivities(dog, now.getTime());
+      if (sid === 's1') return out;
+      const name = dog.profile?.name || 'Puppy';
+      const day = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+      const every = st.pottyMin || POTTY_INTERVAL[sid];
+      if (st.potty && every) {
+        const since = Math.max(lastPottyTs(dog), atTime(st.quietTo, now));
+        const mins = (now.getTime() - since) / 60000;
+        if (mins >= every) {
+          out.push({
+            key: `p|${dog.id}|${since}|${Math.floor(mins / every)}`,
+            title: `${name}: time to "Get Busy"`,
+            body: `${Math.round(mins)} min since the last trip. Jacket off, leash on, ring the bell.`,
+            tag: `potty-${dog.id}`
+          });
+        }
+      }
+
+      acts.forEach(k => {
+        if (st.muted[k]) return;
+        const a = ACTIVITY_DEFS[k];
+        const n = countActivity(dog, k, a.per, now);
+        a.times.forEach((t, i) => {
+          const ts = atTime(t, now);
+          if (now.getTime() < ts || now.getTime() - ts > 45 * 60000) return;
+          let needed;
+          if (a.per === 'day') needed = Math.ceil(a.target * (i + 1) / a.times.length);
+          else if (a.per === 'week') needed = Math.ceil(a.target * (((now.getDay() + 6) % 7) + 1) / 7);
+          else needed = Math.ceil(a.target * now.getDate() / new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate());
+          if (n >= Math.min(needed, a.target)) return;
+          out.push({
+            key: `a|${dog.id}|${k}|${day}|${t}`,
+            title: `${name}: ${a.label}`,
+            body: `${n}/${a.target} ${PER_LABEL[a.per]} · ${a.tip}`,
+            tag: `act-${dog.id}-${k}`
+          });
+        });
+      });
+      return out;
+    }
+
+    function reminderTick() {
+      const st = loadReminderSettings();
+      if (!st.on || !dogs.length) return;
+      const now = new Date();
+      if (inQuietHours(st, now)) return;
+      let fired = {};
+      try { fired = JSON.parse(localStorage.getItem(REMINDER_FIRED_KEY) || '{}') || {}; } catch { fired = {}; }
+      const cutoff = Date.now() - 3 * DAY_MS;
+      Object.keys(fired).forEach(k => { if (fired[k] < cutoff) delete fired[k]; });
+      dogs.filter(d => (d.profile?.status || 'active') === 'active').forEach(dog => {
+        dueReminders(dog, st, now).forEach(r => {
+          if (fired[r.key]) return;
+          fired[r.key] = Date.now();
+          showReminder(r.title, r.body, r.tag);
+        });
+      });
+      localStorage.setItem(REMINDER_FIRED_KEY, JSON.stringify(fired));
+    }
+
+    // Calendar copies of the timed reminders, for alerts while the app is closed.
+    // Covers the current stage and the next one; each series ends with its stage.
+    function buildReminderEvents(dog, fmt) {
+      const st = loadReminderSettings();
+      const name = dog.profile?.name || 'Puppy';
+      const win = getStageWindows(dog);
+      const now = Date.now();
+      const cur = getCurrentStageId(win, now);
+      const idx = NUMBERED_STAGE_IDS.indexOf(cur);
+      const ids = NUMBERED_STAGE_IDS.slice(Math.max(idx, 1), Math.max(idx, 1) + 2);
+      const weekDays = { 1: 'SA', 2: 'TU,SA', 3: 'MO,WE,FR', 4: 'MO,WE,FR,SA', 5: 'MO,TU,TH,FR,SA' };
+      const events = [];
+      ids.forEach(sid => {
+        const [start, end] = win[sid];
+        const from = new Date(Math.max(start ?? now, now));
+        const until = end === null ? `;COUNT=${sid === 's8' ? 120 : 60}` : `;UNTIL=${fmt(new Date(end - 60000))}`;
+        const stage = CURRICULUM_STAGES.find(s => s.id === sid);
+        (STAGE_LOG_ACTIVITIES[sid] || []).forEach(k => {
+          if (st.muted[k]) return;
+          const a = ACTIVITY_DEFS[k];
+          const times = a.per === 'day' ? a.times : [a.times[0]];
+          times.forEach(t => {
+            const s0 = new Date(atTime(t, from));
+            if (s0.getTime() < from.getTime()) s0.setDate(s0.getDate() + 1);
+            if (end !== null && s0.getTime() >= end) return;
+            const rule = a.per === 'day' ? 'FREQ=DAILY'
+              : a.per === 'week' ? `FREQ=WEEKLY;BYDAY=${weekDays[Math.min(5, a.target)]}`
+              : 'FREQ=WEEKLY;INTERVAL=2;BYDAY=SA';
+            events.push({
+              uid: `rem-${dog.id}-${sid}-${k}-${t.replace(':', '')}`,
+              start: fmt(s0), end: fmt(new Date(s0.getTime() + 10 * 60000)),
+              rrule: `RRULE:${rule}${until}`,
+              summary: `${a.icon} ${name}: ${a.label}`,
+              desc: `${a.tip}\nGoal: ${a.target} ${PER_LABEL[a.per]}.\nStage: ${stage?.title || sid}.\nLog it in Puppy Raiser Companion.`,
+              alarm: true
+            });
+          });
+        });
+      });
+      return events;
+    }
 
     // Plan for the age-week that contains `at`: stage activities + everyday basics + dated events that week.
     function getWeekPlan(dog, at = Date.now()) {
@@ -2121,7 +2444,7 @@
     // -------------------------------------------------------------------------
     function renderReference(dog) {
       const subTabs = [
-        { id: 'cues', label: '24 Cues' },
+        { id: 'cues', label: `${OFFICIAL_CUES.length} Cues` },
         { id: 'videos', label: `Videos (${VIDEO_LIBRARY.length})` },
         { id: 'rules', label: 'Rules & Toys' },
         { id: 'body', label: 'Body Language' },
@@ -2252,6 +2575,25 @@
               </div>
             </div>
 
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs text-xs space-y-3">
+              <h3 class="text-base font-bold text-slate-900">Lower Mainland Clinics (2026 Handbook)</h3>
+              <p class="text-slate-500">Vet visits need PDM pre-approval unless it is a true emergency and you can't reach anyone. In a health crisis, if your PDM doesn't answer, call the Director of Puppy Development first, then the health care staff listed in the handbook.</p>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                ${[
+                  ['Designated vet', 'Scottsdale Veterinary Hospital', '7072 120 St, Surrey', '604-590-2121'],
+                  ['Emergency', 'Canada West Veterinary Specialists', '1988 Kootenay St, Vancouver', '604-473-4882'],
+                  ['Emergency', 'Boundary Bay Veterinary Specialty Hospital', '10436 173 St, Surrey', '604-514-8383']
+                ].map(([kind, n, addr, tel]) => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <p class="text-[10px] font-extrabold uppercase ${kind === 'Emergency' ? 'text-red-700' : 'text-pacific-700'}">${kind}</p>
+                    <p class="font-bold text-slate-900">${n}</p>
+                    <p class="text-slate-600">${addr}</p>
+                    <a href="tel:${tel}" class="inline-block mt-2 px-2.5 py-1 bg-pacific-700 text-white rounded-lg font-bold">Call ${tel}</a>
+                  </div>`).join('')}
+              </div>
+              <p class="text-slate-500"><strong class="text-slate-700">Need a puppy sitter?</strong> Your PDM can arrange a vetted sitting home for vacations, breaks or emergencies — give as much notice as you can, especially over holidays.</p>
+            </div>
+
             <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs overflow-x-auto">
               <h3 class="text-base font-bold text-slate-900 mb-1">Health Triage &amp; Vet Pre-Approval</h3>
               <p class="text-xs text-slate-500 mb-3">All non-emergency vet visits require PDM pre-approval. Go straight to Emergency Vet for life-threatening signs.</p>
@@ -2367,6 +2709,73 @@
     document.getElementById('modal-overlay').addEventListener('click', e => {
       if (e.target.id === 'modal-overlay') closeModal();
     });
+
+
+    function openRemindersModal() {
+      const dog = getActiveDog();
+      if (!dog) return;
+      const st = loadReminderSettings();
+      const { sid, acts } = stageActivities(dog);
+      const supported = notificationsSupported();
+      const perm = supported ? Notification.permission : 'unsupported';
+      const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+      const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+      const stageEvery = POTTY_INTERVAL[sid];
+      const permNote = perm === 'granted' ? '<span class="text-emerald-700 font-bold">Notifications allowed on this device.</span>'
+        : perm === 'denied' ? '<span class="text-red-700 font-bold">Notifications are blocked — allow them for this site in your phone or browser settings.</span>'
+        : perm === 'unsupported' ? (isIOS && !standalone
+          ? '<span class="text-red-700 font-bold">On iPhone, open the app from your Home Screen (Share → Add to Home Screen) to allow notifications.</span>'
+          : '<span class="text-red-700 font-bold">This browser cannot show notifications; reminders appear inside the app only.</span>')
+        : '<span class="text-slate-600">Tap "Turn on" and allow notifications when asked.</span>';
+      openModal(`
+        <div class="flex items-center justify-between mb-2">
+          <h3 class="text-lg font-extrabold text-slate-900">🔔 Activity Reminders</h3>
+          <button onclick="window.appActions.closeModal()" class="text-slate-400 hover:text-slate-700 text-xl cursor-pointer" aria-label="Close">×</button>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">Nudges only when something is still to do for ${escapeHtml(dog.profile.name)}'s stage. Settings are for this device; your co-raiser sets their own.</p>
+
+        <div class="p-3 rounded-xl border ${st.on ? 'bg-emerald-50 border-emerald-200' : 'bg-slate-50 border-slate-200'} flex items-center justify-between gap-3 mb-3">
+          <div class="text-xs">${permNote}</div>
+          <button onclick="window.appActions.toggleReminders()" class="px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer shrink-0 ${st.on ? 'bg-white border border-slate-200 text-slate-700' : 'bg-pacific-700 text-white'}">${st.on ? 'Turn off' : 'Turn on'}</button>
+        </div>
+
+        <div class="space-y-3 text-xs">
+          <div class="flex items-center justify-between gap-2">
+            <label class="font-bold text-slate-700" for="rem-potty">"Get Busy" reminder</label>
+            <select id="rem-potty" onchange="window.appActions.setPottyReminder(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white">
+              <option value="auto" ${st.potty && !st.pottyMin ? 'selected' : ''}>By stage (every ${stageEvery || '—'} min)</option>
+              ${[20, 30, 45, 60, 90, 120, 180].map(m => `<option value="${m}" ${st.potty && st.pottyMin === m ? 'selected' : ''}>Every ${m} min</option>`).join('')}
+              <option value="off" ${!st.potty ? 'selected' : ''}>Off</option>
+            </select>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-bold text-slate-700">Quiet hours</span>
+            <span class="flex items-center gap-1.5">
+              <input type="time" value="${st.quietFrom}" onchange="window.appActions.setQuietHours('from', this.value)" class="px-2 py-1 rounded-lg border border-slate-200" aria-label="Quiet from" />
+              <span>to</span>
+              <input type="time" value="${st.quietTo}" onchange="window.appActions.setQuietHours('to', this.value)" class="px-2 py-1 rounded-lg border border-slate-200" aria-label="Quiet until" />
+            </span>
+          </div>
+          <div>
+            <p class="font-bold text-slate-700 mb-1.5">This stage's activities</p>
+            ${acts.length ? `<div class="space-y-1">${acts.map(k => {
+              const a = ACTIVITY_DEFS[k];
+              return `<label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-50 cursor-pointer">
+                <input type="checkbox" ${st.muted[k] ? '' : 'checked'} onchange="window.appActions.toggleActivityReminder('${k}')" class="w-4 h-4 accent-pacific-700" />
+                <span class="flex-1">${a.icon} ${escapeHtml(a.label)}</span>
+                <span class="text-slate-400">${a.per === 'day' ? a.times.join(', ') : a.times[0] + (a.per === 'week' ? ' if behind' : ' if behind')}</span>
+              </label>`;
+            }).join('')}</div>` : '<p class="text-slate-500">Activities start on pickup day.</p>'}
+          </div>
+        </div>
+
+        <div class="mt-4 p-3 rounded-xl bg-gold-50 border border-gold-500/30 text-xs text-slate-700 space-y-2">
+          <p><strong>When the app is closed:</strong> phones pause web apps in the background, so in-app reminders may not arrive. For alerts you can count on, add them to your phone's calendar too (current and next stage).</p>
+          <button onclick="window.appActions.downloadICS('reminders')" class="w-full py-2 rounded-xl bg-pacific-700 hover:bg-pacific-800 text-white font-bold cursor-pointer">📅 Add these reminders to my calendar</button>
+        </div>
+        <button onclick="window.appActions.testReminder()" class="mt-2 w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Send a test notification</button>
+      `);
+    }
 
     function openAddDogModal() {
       openModal(`
@@ -2591,6 +3000,77 @@
         closeModal();
         showToast('Dog profile removed', 'info');
       },
+      logActivity: async (k) => {
+        const dog = getActiveDog();
+        const a = ACTIVITY_DEFS[k];
+        if (!dog || !a) return;
+        if (k === 'health') {
+          await saveDogPatch(dog.id, { healthChecks: patchOp.union({ id: 'h_' + crypto.randomUUID().slice(0, 8), date: new Date().toISOString(), checkedCount: 7 }) });
+          showToast('Logged a 7-point health check');
+          return;
+        }
+        const entry = { id: 'a_' + crypto.randomUUID().slice(0, 8), act: k, time: new Date().toISOString() };
+        const patch = { activityLogs: patchOp.union(entry) };
+        if (a.quota) patch[`quotas.${a.quota}`] = patchOp.inc(1);
+        await saveDogPatch(dog.id, patch);
+        trimLogsIfNeeded(getActiveDog() || dog);
+        showToast(`${a.icon} Logged: ${a.label}`);
+      },
+      undoActivity: async (id) => {
+        const dog = getActiveDog();
+        const entry = (dog?.activityLogs || []).find(l => l.id === id);
+        if (!entry) return;
+        const a = ACTIVITY_DEFS[entry.act];
+        const patch = { activityLogs: patchOp.remove(entry) };
+        if (a?.quota) {
+          const [g, key] = a.quota.split('.');
+          if ((dog.quotas?.[g]?.[key] || 0) > 0) patch[`quotas.${a.quota}`] = patchOp.inc(-1);
+        }
+        await saveDogPatch(dog.id, patch);
+        showToast('Removed the last entry', 'info');
+      },
+      openReminders: () => openRemindersModal(),
+      toggleReminders: async () => {
+        const st = loadReminderSettings();
+        if (!st.on && notificationsSupported() && Notification.permission === 'default') {
+          try { await Notification.requestPermission(); } catch (e) { /* older Safari */ }
+        }
+        st.on = !st.on;
+        saveReminderSettings(st);
+        openRemindersModal();
+        renderAll();
+        if (st.on) { showToast('Reminders on for this device'); reminderTick(); }
+      },
+      setPottyReminder: (v) => {
+        const st = loadReminderSettings();
+        st.potty = v !== 'off';
+        st.pottyMin = v === 'off' || v === 'auto' ? 0 : Number(v);
+        saveReminderSettings(st);
+        renderAll();
+      },
+      setQuietHours: (which, v) => {
+        if (!/^\d\d:\d\d$/.test(v)) return;
+        const st = loadReminderSettings();
+        st[which === 'from' ? 'quietFrom' : 'quietTo'] = v;
+        saveReminderSettings(st);
+      },
+      toggleActivityReminder: (k) => {
+        const st = loadReminderSettings();
+        if (st.muted[k]) delete st.muted[k]; else st.muted[k] = true;
+        saveReminderSettings(st);
+      },
+      testReminder: async () => {
+        if (notificationsSupported() && Notification.permission === 'default') {
+          try { await Notification.requestPermission(); } catch (e) { /* ignore */ }
+        }
+        if (!notificationsSupported() || Notification.permission !== 'granted') {
+          showToast('Notifications are not allowed on this device yet', 'error');
+          return;
+        }
+        const reg = await navigator.serviceWorker.getRegistration();
+        const opts = { body: 'Reminders will look like this.', tag: 'test', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' };
+        if (reg) await reg.showNotification('🐾 Puppy Raiser test', opts); else new Notification('🐾 Puppy Raiser test', opts);
+      },
       setPottyType: (t) => { ui.pottyType = t; renderAll(); },
       setPottySurface: (s) => { ui.pottySurface = s; renderAll(); },
       logPotty: async () => {
@@ -2788,6 +3268,10 @@
 
     // Start!
     initAuthAndSync();
+
+    // Reminder engine: checks every 30 s while the app runs, and on return to it.
+    setInterval(reminderTick, 30000);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { reminderTick(); renderAll(); } });
 
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', () => {
